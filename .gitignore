@@ -39,3 +39,31 @@
 
 # debug information files
 *.dwo
+
+# CMake build directories
+/build/
+/build-*/
+cmake-build-*/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# Visual Studio
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+
+# Ninja
+.ninja_deps
+.ninja_log
+
+# Linux binaries
+*.out
+
+# macOS (if ever built there)
+.DS_Store
