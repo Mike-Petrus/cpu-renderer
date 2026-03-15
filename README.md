@@ -220,8 +220,6 @@ Recommended extensions:
 * C/C++
 * CMake Tools
 
----
-
 ## 2) Install a C++ Compiler
 
 You must have a working compiler before using CMake.
@@ -294,8 +292,6 @@ Verify:
 g++ --version
 ```
 
----
-
 ## 3) Install SDL3
 
 We are using **SDL3** (not SDL2).
@@ -303,13 +299,10 @@ We are using **SDL3** (not SDL2).
 
 ### Windows
 
-Download development library from:
+Download:
 
-* SDL official website
-
-Choose:
-
-* SDL3 development library (VC)
+* Vist [SDL official website](https://www.libsdl.org/) and check SDL Releases
+* Download latest development release: SDL3-devel-X.X.X-VC.zip
 
 Extract somewhere like:
 
@@ -317,7 +310,7 @@ Extract somewhere like:
 C:\Libraries\SDL3
 ```
 
-You should see:
+You should see these folders:
 
 ```
 include/
@@ -359,8 +352,6 @@ Verify installation:
 sdl3-config --version
 ```
 
----
-
 ## 4) Install CMake
 
 ### Windows
@@ -396,7 +387,6 @@ sudo pacman -S cmake
 ```bash
 sudo dnf install cmake
 ```
-
 
 ## 5) Ensure CMake Can Find SDL3
 
@@ -434,8 +424,6 @@ cmake --find-package -DNAME=SDL3 -DCOMPILER_ID=GNU -DLANGUAGE=CXX -DMODE=EXIST
 
 If no errors appear, you're good.
 
----
-
 ## 6) Create the GitHub Repository
 
 On GitHub:
@@ -470,8 +458,6 @@ Makefile
 Thumbs.db
 ```
 
----
-
 ## 7) Clone the Repository
 
 ```bash
@@ -493,8 +479,6 @@ src/main.cpp
 CMakeLists.txt
 ```
 
----
-
 ## 8) Create CMakeLists.txt
 
 This file sits at the root of the project.
@@ -514,8 +498,6 @@ add_executable(cpu_renderer
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)
 ```
-
----
 
 ## 9) Create and build SDL Test Window
 
