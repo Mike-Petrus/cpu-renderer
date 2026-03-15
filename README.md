@@ -57,7 +57,7 @@ git clone <repo-url>
 cd cpu-renderer
 ```
 
-### Clone the Repository
+### Configure and Build
 ```bash
 cmake -B build
 cmake --build build
@@ -242,16 +242,16 @@ Install:
 
 * **Workload:** Desktop development with C++
 
-**Must have:**
+**Required Components:**
 * MSVC Build Tools (latest)
 * Windows SDK
 * C++ CMake tools for Windows
 
 Verify installation:
 
-Open **Developer Command Prompt**:
+Open **Command Prompt**:
 
-```bash
+```
 cl
 ```
 
@@ -260,12 +260,14 @@ If installed correctly, you’ll see MSVC version info.
 #### Alternative
 
 Download and install Visual Studio
-* Visual Studio is a full IDE that includes MSVC and allow you to compile your C++
-* You can use Visual Studio instead of VS Code but I won’t be covering anything specific to it
+* Visual Studio is a full IDE that includes MSVC and  will allow you to compile your C++ projects
+* You can use Visual Studio instead of VS Code but this guide will not cover its specific workflow
 
 ---
 
 ### Linux
+
+GCC is used in this guide, but **Clang** is also supported.
 
 #### Debian / Ubuntu
 
@@ -278,6 +280,12 @@ sudo apt install build-essential
 
 ```bash
 sudo pacman -S base-devel
+```
+
+#### Fedora
+
+```bash
+sudo dnf groupinstall "Development Tools"
 ```
 
 Verify:
@@ -339,6 +347,12 @@ If not available:
 sudo pacman -S sdl3
 ```
 
+#### Fedora
+
+```bash
+sudo dnf install SDL3-devel
+```
+
 Verify installation:
 
 ```bash
@@ -349,17 +363,40 @@ sdl3-config --version
 
 ## 4) Install CMake
 
+### Windows
+
 Download and install:
 
 * Visit [CMake Downloads](https://cmake.org/download/)
 
 Verify:
 
-```bash
+```
 cmake --version
 ```
 
 ---
+
+### Linux
+
+#### Debian / Ubuntu
+
+```bash
+sudo apt install cmake
+```
+
+#### Arch
+
+```bash
+sudo pacman -S cmake
+```
+
+#### Fedora
+
+```bash
+sudo dnf install cmake
+```
+
 
 ## 5) Ensure CMake Can Find SDL3
 
