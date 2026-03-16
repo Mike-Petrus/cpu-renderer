@@ -10,8 +10,7 @@ int main(int argc, char* argv[])
     // Step 1: Initialize SDL
 	// SDL_Init initializes the SDL library
 	// SDL_INIT_VIDEO is required for creating windows and rendering.
-	if (!SDL_Init(SDL_INIT_VIDEO))
-	{
+	if (!SDL_Init(SDL_INIT_VIDEO)) {
 		std::cerr << "SDL initialization failed: " << SDL_GetError() << std::endl;
 		return -1;
 	}
@@ -21,8 +20,7 @@ int main(int argc, char* argv[])
 	// SDL_WINDOW_RESIZABLE flag allows resizing if desired.
 	SDL_Window* window = SDL_CreateWindow("CPU Renderer", WIDTH, HEIGHT, 0);
 
-	if (!window)
-	{
+	if (!window) {
 		std::cerr << "Failed to create window: " << SDL_GetError() << std::endl;
 		SDL_Quit();
 		return -1;
@@ -33,17 +31,14 @@ int main(int argc, char* argv[])
 	// The loop runs until the user closes the window.
 	bool running = true;
 
-	while (running)
-	{
+	while (running) {
 
 		// Step 4: Process events
 		// SDL uses an event queue system for input and window events.
 		SDL_Event event;
 
-		while (SDL_PollEvent(&event))
-		{
-			switch (event.type)
-			{
+		while (SDL_PollEvent(&event)) {
+			switch (event.type) {
 				// If the user closes the window, stop the loop
 				case SDL_EVENT_QUIT:
 					running = false;
@@ -56,7 +51,6 @@ int main(int argc, char* argv[])
 
 		// Nothing yet — this is where our renderer will go later.
 	}
-
 
 	// Step 6: Cleanup
 
