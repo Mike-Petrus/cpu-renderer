@@ -34,8 +34,6 @@ int main(int argc, char* argv[]) {
 	// The loop runs until the user closes the window.
 	bool running = true;
 
-	Uint64 previousTime = SDL_GetTicks();
-
 	while (running) {
 		Uint64 frameStart = SDL_GetTicks();
 
