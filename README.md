@@ -48,7 +48,7 @@ This project is developed as a structured engineering exercise and portfolio pie
 Ensure the following are installed:
 * C++ compiler (MSVC on Windows, GCC/Clang on Linux)
 * CMake
-* SDL3 (manual installation for Milestone 1)
+* SDL3
 > **Note:** Ensure SDL3 headers and libraries are visible to CMake.
 
 ### Clone the Repository
@@ -313,9 +313,9 @@ C:\Libraries\SDL3
 You should see these folders:
 
 ```
+cmake/
 include/
 lib/
-bin/
 ```
 
 ---
@@ -388,43 +388,7 @@ sudo pacman -S cmake
 sudo dnf install cmake
 ```
 
-## 5) Ensure CMake Can Find SDL3
-
-
-**Important:** CMake must be able to locate **SDL3Config.cmake**
-
-
-###  Windows
-
-If using prebuilt SDL3:
-
-Set environment variable:
-
-```
-SDL3_DIR=C:\Libraries\SDL3\lib\cmake\SDL3
-```
-
-Or pass manually when configuring:
-
-```bash
-cmake -S . -B build -DSDL3_DIR="C:/Libraries/SDL3/lib/cmake/SDL3"
-```
-
----
-
-###  Linux
-
-If installed via package manager, CMake should find it automatically.
-
-Test:
-
-```bash
-cmake --find-package -DNAME=SDL3 -DCOMPILER_ID=GNU -DLANGUAGE=CXX -DMODE=EXIST
-```
-
-If no errors appear, you're good.
-
-## 6) Create the GitHub Repository
+## 5) Create the GitHub Repository
 
 On GitHub:
 
@@ -458,7 +422,7 @@ Makefile
 Thumbs.db
 ```
 
-## 7) Clone the Repository
+## 6) Clone the Repository
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/cpu-renderer.git
@@ -479,25 +443,82 @@ src/main.cpp
 CMakeLists.txt
 ```
 
-## 8) Create CMakeLists.txt
+## 7) Create CMakeLists.txt
 
 This file sits at the root of the project.
 
 ```cmake
 cmake_minimum_required(VERSION 3.20)
+
 project(cpu_renderer LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(SDL3 REQUIRED)
+find_package(SDL3 CONFIG REQUIRED)
 
 add_executable(cpu_renderer
     src/main.cpp
 )
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)
+
+if(MSVC)
+	target_compile_options(cpu_renderer PRIVATE /W4)
+else()
+	target_compile_options(cpu_renderer PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# Copies SDL3.dll to output directory on Windows
+if(WIN32)
+	add_custom_command(TARGET cpu_renderer POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+		$<TARGET_FILE:SDL3::SDL3>
+		$<TARGET_FILE_DIR:cpu_renderer>
+		VERBATIM
+	)
+endif()
 ```
+
+## 8) Configure CMake To Find SDL3
+
+
+**Important:** CMake must be able to locate **SDL3Config.cmake**
+
+
+###  Windows
+
+Set environment variable:
+* Search environvment variables or find it through control panel
+* Click Advanced tab -> Environment Variables
+* Under System Variables click New...
+
+**Variable name:** SDL3_DIR
+
+**Variable value:** Use the directory where you installed SDL3
+```
+SDL3_DIR=C:\Libraries\SDL3\cmake
+```
+
+Or pass manually when configuring:
+
+```bash
+cmake -S . -B build -DSDL3_DIR="C:/Libraries/SDL3/lib/cmake/SDL3"
+```
+
+---
+
+###  Linux
+
+If installed via package manager, CMake should find it automatically.
+
+Test:
+
+```bash
+cmake --find-package -DNAME=SDL3 -DCOMPILER_ID=GNU -DLANGUAGE=CXX -DMODE=EXIST
+```
+
+If no errors appear, you're good.
 
 ## 9) Create and build SDL Test Window
 
