@@ -52,6 +52,10 @@ cmake_install.cmake
 Makefile
 compile_commands.json
 
+# VS Code & Cache
+.vscode/
+.cache/
+
 # Visual Studio
 *.vcxproj
 *.vcxproj.filters
@@ -65,5 +69,6 @@ compile_commands.json
 # Linux binaries
 *.out
 
-# macOS (if ever built there)
+# OS
 .DS_Store
+Thumbs.db

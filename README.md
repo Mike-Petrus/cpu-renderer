@@ -48,7 +48,9 @@ This project is developed as a structured engineering exercise and portfolio pie
 ---
 
 ## Getting Started
-**Read the [Project Setup Guide](docs/SETUP_GUIDE.md) for help setting up your environment on both Windows and Linux**
+Read the **[Project Setup Guide](docs/SETUP_GUIDE.md)** for help setting up your environment on both Windows and Linux**
+
+---
 
 ## Build Instructions
 

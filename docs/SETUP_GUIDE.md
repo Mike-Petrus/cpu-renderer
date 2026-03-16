@@ -221,19 +221,34 @@ On GitHub:
 Make sure your `.gitignore` includes:
 
 ```
-# Build directories
-build/
-out/
+# CMake build directories
+/build/
+/build-*/
 cmake-build-*/
 
-# CMake
+# CMake generated files
 CMakeFiles/
 CMakeCache.txt
-*.cmake
+cmake_install.cmake
 Makefile
+compile_commands.json
 
-# VS Code
+# VS Code & Cache
 .vscode/
+.cache/
+
+# Visual Studio
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+
+# Ninja
+.ninja_deps
+.ninja_log
+
+# Linux binaries
+*.out
 
 # OS
 .DS_Store
