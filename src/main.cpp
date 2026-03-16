@@ -5,9 +5,12 @@
 constexpr int WIDTH  = 1280;
 constexpr int HEIGHT = 720;
 
-int main(int argc, char* argv[])
-{
-    // Step 1: Initialize SDL
+constexpr int TARGET_FPS = 100;
+constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
+
+int main(int argc, char* argv[]) {
+   
+	// Step 1: Initialize SDL
 	// SDL_Init initializes the SDL library
 	// SDL_INIT_VIDEO is required for creating windows and rendering.
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -31,7 +34,10 @@ int main(int argc, char* argv[])
 	// The loop runs until the user closes the window.
 	bool running = true;
 
+	Uint64 previousTime = SDL_GetTicks();
+
 	while (running) {
+		Uint64 frameStart = SDL_GetTicks();
 
 		// Step 4: Process events
 		// SDL uses an event queue system for input and window events.
@@ -41,16 +47,25 @@ int main(int argc, char* argv[])
 			switch (event.type) {
 				// If the user closes the window, stop the loop
 				case SDL_EVENT_QUIT:
+				case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 					running = false;
 					break;
 			}
 		}
 
-
 		// Step 5: Application update / rendering
 
 		// Nothing yet — this is where our renderer will go later.
+
+		// Frame Limiting
+		Uint64 frameEnd = SDL_GetTicks();
+		float frameTime = frameEnd - frameStart;
+
+		if (frameTime < TARGET_FRAME_TIME) {
+			SDL_Delay(TARGET_FRAME_TIME - frameTime);
+		}
 	}
+
 
 	// Step 6: Cleanup
 
