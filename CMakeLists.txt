@@ -7,14 +7,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(SDL3 CONFIG REQUIRED)
 
+# ADD new cpp files
 add_executable(cpu_renderer
     src/main.cpp
+	src/renderer/draw.cpp
 )
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)
 
-# ADD this line to include project root as directory and include headers
-# Ctrl + Shift + P -> CMake: Delete Cache and Reconfigure
 target_include_directories(${PROJECT_NAME}
     PRIVATE
         ${CMAKE_SOURCE_DIR}
