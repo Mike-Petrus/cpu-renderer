@@ -13,6 +13,13 @@ add_executable(cpu_renderer
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)
 
+# ADD this line to include project root as directory and include headers
+# Ctrl + Shift + P -> CMake: Delete Cache and Reconfigure
+target_include_directories(${PROJECT_NAME}
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}
+)
+
 if(MSVC)
 	target_compile_options(cpu_renderer PRIVATE /W4)
 else()
