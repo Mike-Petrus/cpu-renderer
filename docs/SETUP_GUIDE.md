@@ -266,15 +266,9 @@ cd cpu-renderer
 
 ```bash
 mkdir src
-mkdir external
 ```
 
-Create:
-
-```
-src/main.cpp
-CMakeLists.txt
-```
+Create: `src/main.cpp` `CMakeLists.txt`
 
 ## 7) Create CMakeLists.txt
 
