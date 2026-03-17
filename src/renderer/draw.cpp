@@ -1,6 +1,10 @@
 #pragma once
 #include "draw.h"
 
+void gfx::DrawPixel(Framebuffer& fb, int x0, int y0, uint32_t color) {
+    fb.DrawPixel(x0, y0, color);
+}
+
 void gfx::DrawLine(Framebuffer& fb, int x0, int y0, int x1, int y1, uint32_t color) {
 
     // Delta x & y
@@ -17,7 +21,7 @@ void gfx::DrawLine(Framebuffer& fb, int x0, int y0, int x1, int y1, uint32_t col
 
     while (true) {
         // Draw the current pixel
-        fb.DrawPixel(x0, y0, color);
+        gfx::DrawPixel(fb, x0, y0, color);
 
         // Stop at the end of the line
         if (x0 == x1  && y0 == y1) {
@@ -44,7 +48,6 @@ void gfx::DrawLine(Framebuffer& fb, int x0, int y0, int x1, int y1, uint32_t col
         }
     }
 
-
     // Each iteration
     // 1. Plot the current pixel
     // 2. Look at the error
@@ -53,4 +56,10 @@ void gfx::DrawLine(Framebuffer& fb, int x0, int y0, int x1, int y1, uint32_t col
     //          - Did we drift too far vertically?
     //
     // 4. Adjust position accordingly
+}
+
+void gfx::DrawTriangle(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color) {
+    DrawLine(fb, x0, y0, x1, y1, color);
+    DrawLine(fb, x1, y1, x2, y2, color);
+    DrawLine(fb, x2, y2, x0, y0, color);
 }

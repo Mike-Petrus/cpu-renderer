@@ -48,20 +48,19 @@ int main(int argc, char* argv[]) {
 	bool running = true;
 
 	// Create some random lines
-	std::vector<std::vector<int>> lines(100);
+	// std::vector<std::vector<int>> lines(100);
 
-	for (int i = 0; i < 100; i++)
-	{
-		int x0 = rand() % SCREEN_WIDTH;
-		int x1 = rand() % SCREEN_WIDTH;
-		int y0 = rand() % SCREEN_HEIGHT;
-		int y1 = rand() % SCREEN_HEIGHT;
+	// for (int i = 0; i < 100; i++) {
+	// 	int x0 = rand() % SCREEN_WIDTH;
+	// 	int x1 = rand() % SCREEN_WIDTH;
+	// 	int y0 = rand() % SCREEN_HEIGHT;
+	// 	int y1 = rand() % SCREEN_HEIGHT;
 
-		lines[i].push_back(x0);
-		lines[i].push_back(y0);
-		lines[i].push_back(x1);
-		lines[i].push_back(y1);
-	}
+	// 	lines[i].push_back(x0);
+	// 	lines[i].push_back(y0);
+	// 	lines[i].push_back(x1);
+	// 	lines[i].push_back(y1);
+	// }
 
 	while (running) {
 		Uint64 frameStart = SDL_GetTicks();
@@ -93,9 +92,30 @@ int main(int argc, char* argv[]) {
 			}
 		}
 
-		for (const auto& line : lines) {
-			gfx::DrawLine(framebuffer, line[0], line[1], line[2], line[3], RGBA(255, 255, 255, 255));
-		}
+		// for (const auto& line : lines) {
+		// 	gfx::DrawLine(framebuffer, line[0], line[1], line[2], line[3], RGBA(255, 255, 255, 255));
+		// }
+
+		// Test Triangle
+		gfx::DrawTriangle(framebuffer, 200, 100, 400, 500, 800, 200, RGBA(255, 255, 255, 255));
+
+		// Rotating Triangle
+		float t = SDL_GetTicks() * 0.001f;
+
+		int cx = SCREEN_WIDTH / 2;
+		int cy = SCREEN_HEIGHT / 2;
+		int size = 200;
+
+		int x0 = cx + cos(t) * size;
+		int y0 = cy + sin(t) * size;
+
+		int x1 = cx + cos(t + 2.094f) * size;
+		int y1 = cy + sin(t + 2.094f) * size;
+
+		int x2 = cx + cos(t + 4.188f) * size;
+		int y2 = cy + sin(t + 4.188f) * size;
+
+		gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
 
 		// Renderer Step 3: Upload CPU buffer to SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.pixels.data(), SCREEN_WIDTH * sizeof(uint32_t));
