@@ -47,6 +47,7 @@ int main(int argc, char* argv[]) {
 
 	bool running = true;
 
+	// Create some random lines
 	std::vector<std::vector<int>> lines(100);
 
 	for (int i = 0; i < 100; i++)
