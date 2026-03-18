@@ -5,6 +5,10 @@ void gfx::DrawPixel(Framebuffer& fb, int x0, int y0, uint32_t color) {
     fb.DrawPixel(x0, y0, color);
 }
 
+// Note: Bresenham is very efficient due to using only integer math and no floats
+// However because GPUs can do many FLOPs in parallel and even modern CPUs
+// that make use of pipelining and multiple cores can do more complex algorithms
+// very efficiently
 void gfx::DrawLine(Framebuffer& fb, int x0, int y0, int x1, int y1, uint32_t color) {
 
     // Delta x & y
@@ -62,4 +66,75 @@ void gfx::DrawTriangle(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, 
     DrawLine(fb, x0, y0, x1, y1, color);
     DrawLine(fb, x1, y1, x2, y2, color);
     DrawLine(fb, x2, y2, x0, y0, color);
+}
+
+void gfx::FillFlatBottomTri(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color) {
+
+    float invSlope1 = (float)(x1 - x0) / (y1 - y0);
+    float invSlope2 = (float)(x2 - x0) / (y2 - y0);
+
+    float curX1 = x0;
+    float curX2 = x0;
+
+    for (int y = y0; y <= y1; y++) {
+        int xStart = (int)curX1;
+        int xEnd = (int)curX2;
+
+        if (xStart > xEnd) {
+            std::swap(xStart, xEnd);
+        }
+
+        for (int x = xStart; x <= xEnd; x++) {
+            gfx::DrawPixel(fb, x, y, color);
+        }
+
+        curX1 += invSlope1;
+        curX2 += invSlope2;
+    }
+}
+
+void gfx::FillFlatTopTri(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color) {
+
+    float invSlope1 = (float)(x2 - x0) / (y2 - y0);
+    float invSlope2 = (float)(x2 - x1) / (y2 - y1);
+
+    float curx1 = x2;
+    float curx2 = x2;
+
+    for (int y = y2; y >= y0; y--) {
+        int xStart = (int)curx1;
+        int xEnd   = (int)curx2;
+
+        if (xStart > xEnd) std::swap(xStart, xEnd);
+
+        for (int x = xStart; x <= xEnd; x++) {
+            gfx::DrawPixel(fb, x, y, color);
+        }
+
+        curx1 -= invSlope1;
+        curx2 -= invSlope2;
+    }
+}
+
+void gfx::FillTriangle(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color) {
+
+    // Sort vertice by Y
+    if (y0 > y1) { std::swap(y0, y1); std::swap(x0, x1); }
+    if (y1 > y2) { std::swap(y1, y2); std::swap(x1, x2); }
+    if (y0 > y1) { std::swap(y0, y1); std::swap(x0, x1); }
+
+    if (y1 == y2) {
+        FillFlatBottomTri(fb, x0, y0, x1, y1, x2, y2, color);
+    }
+    else if (y0 == y1) {
+        FillFlatTopTri(fb, x0, y0, x1, y1, x2, y2, color);
+    }
+    else {
+        // Split triangle
+        int x3 = (int)(x0 + ((float)(y1 - y0) / (y2 - y0)) * (x2 - x0));
+        int y3 = y1;
+
+        FillFlatBottomTri(fb, x0, y0, x1, y1, x3, y3, color);
+        FillFlatTopTri(fb, x1, y1, x3, y3, x2, y2, color);
+    }
 }

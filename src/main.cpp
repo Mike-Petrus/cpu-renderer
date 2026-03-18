@@ -117,6 +117,9 @@ int main(int argc, char* argv[]) {
 
 		gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
 
+		// Add blue fill after
+		gfx::FillTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(0, 0, 255, 255));
+
 		// Renderer Step 3: Upload CPU buffer to SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.pixels.data(), SCREEN_WIDTH * sizeof(uint32_t));
 
