@@ -11,6 +11,8 @@ constexpr int SCREEN_HEIGHT = 720;
 constexpr int TARGET_FPS = 100;
 constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
 
+void RenderTests(Framebuffer& framebuffer, float time);
+
 int main(int argc, char* argv[]) {
    
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -65,8 +67,8 @@ int main(int argc, char* argv[]) {
 		framebuffer.Clear(0x1A1A2EFF);
 		
 		// Renderer Step 3: Render tests
-		float time = frameStart * 0.001f;
-		RenderTests(framebuffer, time);
+		double time = static_cast<double>(frameStart) * 0.001f;
+		RenderTests(framebuffer, (float)time);
 
 		// Renderer Step 3: Upload CPU buffer to SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.pixels.data(), SCREEN_WIDTH * sizeof(uint32_t));
@@ -78,11 +80,14 @@ int main(int argc, char* argv[]) {
 
 		// Frame Limiting
 		Uint64 frameEnd = SDL_GetTicks();
-		float frameTime = frameEnd - frameStart;
+		float frameTime = float(frameEnd - frameStart);
 
-		if (frameTime < TARGET_FRAME_TIME) {
-			SDL_Delay(TARGET_FRAME_TIME - frameTime);
+		float remaining = TARGET_FRAME_TIME - frameTime;
+
+		if (remaining > 0.0f) {
+				SDL_Delay((Uint32)remaining);
 		}
+		
 	}
 
 	SDL_DestroyTexture(texture);
@@ -137,14 +142,14 @@ void DrawRotatingTriangleTest(Framebuffer& framebuffer, float time) {
     int cy = SCREEN_HEIGHT / 2;
     int size = 200;
 
-    int x0 = cx + std::cos(time) * size;
-    int y0 = cy + std::sin(time) * size;
+    int x0 = (int)(cx + std::cos(time) * size);
+    int y0 = (int)(cy + std::sin(time) * size);
 
-    int x1 = cx + std::cos(time + 2.094f) * size;
-    int y1 = cy + std::sin(time + 2.094f) * size;
+    int x1 = (int)(cx + std::cos(time + 2.094f) * size);
+    int y1 = (int)(cy + std::sin(time + 2.094f) * size);
 
-    int x2 = cx + std::cos(time + 4.188f) * size;
-    int y2 = cy + std::sin(time + 4.188f) * size;
+    int x2 = (int)(cx + std::cos(time + 4.188f) * size);
+    int y2 = (int)(cy + std::sin(time + 4.188f) * size);
 
     // Outline
     gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
