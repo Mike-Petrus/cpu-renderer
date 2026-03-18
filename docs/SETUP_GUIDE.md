@@ -18,6 +18,7 @@ This guide walks through setting up the development environment for the **cpu-re
 * https://wiki.libsdl.org/SDL3/FrontPage - SDL wiki with tutorials and more
 * https://glusoft.com/sdl3-tutorials/ - Many tutorials including installation guides
 * https://cmake.org/download/ - CMake downloads
+* https://github.com/sgorsten/linalg - Linear Algebra header file
 
 ## Overview of Setup Steps
 
@@ -127,7 +128,7 @@ We are using **SDL3** (not SDL2).
 
 Download:
 
-* Vist [SDL official website](https://www.libsdl.org/) and check SDL Releases
+* Visit [SDL official website](https://www.libsdl.org/) and check SDL Releases
 * Download latest development release: `SDL3-devel-X.X.X-VC.zip`
 
 Extract somewhere like: `C:\Libraries\SDL3`
@@ -266,7 +267,9 @@ cd cpu-renderer
 
 ```bash
 mkdir src
+mkdir external
 ```
+> external/ directory will be used later for header-only libraries
 
 Create: `src/main.cpp` `CMakeLists.txt`
 
@@ -289,6 +292,8 @@ add_executable(cpu_renderer
 )
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)
+
+target_include_directories(cpu_renderer PRIVATE ${CMAKE_SOURCE_DIR})
 
 if(MSVC)
 	target_compile_options(cpu_renderer PRIVATE /W4)
