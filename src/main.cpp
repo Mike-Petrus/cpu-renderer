@@ -47,21 +47,6 @@ int main(int argc, char* argv[]) {
 
 	bool running = true;
 
-	// Create some random lines
-	// std::vector<std::vector<int>> lines(100);
-
-	// for (int i = 0; i < 100; i++) {
-	// 	int x0 = rand() % SCREEN_WIDTH;
-	// 	int x1 = rand() % SCREEN_WIDTH;
-	// 	int y0 = rand() % SCREEN_HEIGHT;
-	// 	int y1 = rand() % SCREEN_HEIGHT;
-
-	// 	lines[i].push_back(x0);
-	// 	lines[i].push_back(y0);
-	// 	lines[i].push_back(x1);
-	// 	lines[i].push_back(y1);
-	// }
-
 	while (running) {
 		Uint64 frameStart = SDL_GetTicks();
 
@@ -79,46 +64,9 @@ int main(int argc, char* argv[]) {
 		// Renderer Step 1: Clear the Framebuffer
 		framebuffer.Clear(0x1A1A2EFF);
 		
-		// Renderer Step 2: Color each pixel
-		for (int y = 0; y < SCREEN_HEIGHT; y++) {
-			for (int x = 0; x < SCREEN_WIDTH; x++) {
-				uint8_t r = x % 256;
-				uint8_t g = y % 256;
-				uint8_t b = 128;
-
-				uint32_t color = RGBA(r, g, b, 255);
-
-				framebuffer.DrawPixel(x, y, color);
-			}
-		}
-
-		// for (const auto& line : lines) {
-		// 	gfx::DrawLine(framebuffer, line[0], line[1], line[2], line[3], RGBA(255, 255, 255, 255));
-		// }
-
-		// Test Triangle
-		gfx::DrawTriangle(framebuffer, 200, 100, 400, 500, 800, 200, RGBA(255, 255, 255, 255));
-
-		// Rotating Triangle
-		float t = SDL_GetTicks() * 0.001f;
-
-		int cx = SCREEN_WIDTH / 2;
-		int cy = SCREEN_HEIGHT / 2;
-		int size = 200;
-
-		int x0 = cx + cos(t) * size;
-		int y0 = cy + sin(t) * size;
-
-		int x1 = cx + cos(t + 2.094f) * size;
-		int y1 = cy + sin(t + 2.094f) * size;
-
-		int x2 = cx + cos(t + 4.188f) * size;
-		int y2 = cy + sin(t + 4.188f) * size;
-
-		gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
-
-		// Add blue fill after
-		gfx::FillTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(0, 0, 255, 255));
+		// Renderer Step 3: Render tests
+		float time = frameStart * 0.001f;
+		RenderTests(framebuffer, time);
 
 		// Renderer Step 3: Upload CPU buffer to SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.pixels.data(), SCREEN_WIDTH * sizeof(uint32_t));
@@ -143,4 +91,77 @@ int main(int argc, char* argv[]) {
 	SDL_Quit();
 
 	return 0;
+}
+
+// --------------------------------------------------
+// Test 1: Gradient background
+// --------------------------------------------------
+void DrawGradientTest(Framebuffer& framebuffer)
+{
+    for (int y = 0; y < SCREEN_HEIGHT; y++) {
+        for (int x = 0; x < SCREEN_WIDTH; x++) {
+            uint8_t r = x % 256;
+            uint8_t g = y % 256;
+            uint8_t b = 128;
+
+            framebuffer.DrawPixel(x, y, RGBA(r, g, b, 255));
+        }
+    }
+}
+
+// --------------------------------------------------
+// Test 2: Random lines
+// --------------------------------------------------
+void DrawRandomLinesTest(Framebuffer& framebuffer, const std::vector<std::vector<int>>& lines) {
+    for (const auto& line : lines) {
+        gfx::DrawLine(framebuffer, line[0], line[1], line[2], line[3], RGBA(255, 255, 255, 255));
+    }
+}
+
+// --------------------------------------------------
+// Test 3: Static triangle
+// --------------------------------------------------
+void DrawStaticTriangleTest(Framebuffer& framebuffer) {
+    gfx::DrawTriangle(framebuffer,
+        200, 100,
+        400, 500,
+        800, 200,
+        RGBA(255, 255, 255, 255));
+}
+
+// --------------------------------------------------
+// Test 4: Rotating + Filled Triangle
+// --------------------------------------------------
+void DrawRotatingTriangleTest(Framebuffer& framebuffer, float time) {
+    int cx = SCREEN_WIDTH / 2;
+    int cy = SCREEN_HEIGHT / 2;
+    int size = 200;
+
+    int x0 = cx + std::cos(time) * size;
+    int y0 = cy + std::sin(time) * size;
+
+    int x1 = cx + std::cos(time + 2.094f) * size;
+    int y1 = cy + std::sin(time + 2.094f) * size;
+
+    int x2 = cx + std::cos(time + 4.188f) * size;
+    int y2 = cy + std::sin(time + 4.188f) * size;
+
+    // Outline
+    gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
+
+    // Fill
+    gfx::FillTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(0, 0, 255, 255));
+}
+
+void RenderTests(Framebuffer& framebuffer, float time)
+{
+    // Base background
+    DrawGradientTest(framebuffer);
+
+    // Optional tests (toggle as needed)
+    DrawStaticTriangleTest(framebuffer);
+    DrawRotatingTriangleTest(framebuffer, time);
+
+    // Uncomment if needed:
+    // DrawRandomLinesTest(framebuffer, lines);
 }
