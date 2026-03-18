@@ -3,6 +3,8 @@
 #include "renderer/framebuffer.h"
 #include "renderer/draw.h"
 #include "math/color.h"
+#include "math/math_utils.h"
+#include "math/transform.h"
 
 // Window configuration constants
 constexpr int SCREEN_WIDTH  = 1280;
@@ -158,15 +160,72 @@ void DrawRotatingTriangleTest(Framebuffer& framebuffer, float time) {
     gfx::FillTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(0, 0, 255, 255));
 }
 
+// --------------------------------------------------
+// Test 5: Transform Pipeline (Rotation + Translation)
+// --------------------------------------------------
+void DrawTransformTriangleTest(Framebuffer& framebuffer, float time)
+{
+	using namespace math;
+
+	// Define triangle in model space (centered at origin)
+	Vec3f v0 = {-50.0f, -50.0f, 0.0f};
+	Vec3f v1 = { 50.0f, -50.0f, 0.0f};
+	Vec3f v2 = {  0.0f,  50.0f, 0.0f};
+
+	// Build model transform
+	Mat4f model = mul(
+		Translate({SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.5f, 0.0f}),
+		RotateZ(time)
+	);
+
+	// Transform vertices
+	Vec4f tv0 = mul(model, ToVec4f(v0));
+	Vec4f tv1 = mul(model, ToVec4f(v1));
+	Vec4f tv2 = mul(model, ToVec4f(v2));
+
+	Vec3f p0 = ToVec3f(tv0);
+	Vec3f p1 = ToVec3f(tv1);
+	Vec3f p2 = ToVec3f(tv2);
+
+	// Draw outline
+	gfx::DrawTriangle(
+		framebuffer,
+		(int)p0.x, (int)p0.y,
+		(int)p1.x, (int)p1.y,
+		(int)p2.x, (int)p2.y,
+		RGBA(255, 255, 255, 255)
+	);
+
+	// Fill
+	gfx::FillTriangle(
+		framebuffer,
+		(int)p0.x, (int)p0.y,
+		(int)p1.x, (int)p1.y,
+		(int)p2.x, (int)p2.y,
+		RGBA(255, 100, 100, 255)
+	);
+}
+
 void RenderTests(Framebuffer& framebuffer, float time)
 {
-    // Base background
-    DrawGradientTest(framebuffer);
+	// ---------------------------------------
+	// Background (always on)
+	// ---------------------------------------
+	DrawGradientTest(framebuffer);
 
-    // Optional tests (toggle as needed)
-    DrawStaticTriangleTest(framebuffer);
-    DrawRotatingTriangleTest(framebuffer, time);
+	// ---------------------------------------
+	// Phase 3 Tests (Rasterization)
+	// ---------------------------------------
+	// DrawStaticTriangleTest(framebuffer);
+	// DrawRotatingTriangleTest(framebuffer, time);
 
-    // Uncomment if needed:
-    // DrawRandomLinesTest(framebuffer, lines);
+	// ---------------------------------------
+	// Phase 4 Test (Transforms) MAIN TEST
+	// ---------------------------------------
+	DrawTransformTriangleTest(framebuffer, time);
+
+	// ---------------------------------------
+	// Optional Debug Tests
+	// ---------------------------------------
+	// DrawRandomLinesTest(framebuffer, lines);
 }

@@ -1,4 +1,4 @@
-#include <linalg.h>
+#include "external/linalg.h"
  
 namespace math {
 
@@ -23,7 +23,7 @@ namespace math {
 
     template<class T>
     using Mat3 = Mat<T, 3, 3>;
-    
+
     template<class T>
     using Mat4 = Mat<T, 4, 4>;
 
