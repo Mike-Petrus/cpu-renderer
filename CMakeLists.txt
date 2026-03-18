@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(cpu_renderer VERSION 0.1 LANGUAGES CXX)
+project(cpu_renderer LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,8 @@ add_executable(cpu_renderer
 )
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)
+
+target_include_directories(cpu_renderer PRIVATE ${CMAKE_SOURCE_DIR})
 
 if(MSVC)
 	target_compile_options(cpu_renderer PRIVATE /W4)
