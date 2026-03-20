@@ -5,6 +5,7 @@
 #include "math/color.h"
 #include "math/math_utils.h"
 #include "math/transform.h"
+#include "math/camera.h"
 
 // Window configuration constants
 constexpr int SCREEN_WIDTH  = 1280;
@@ -206,6 +207,125 @@ void DrawTransformTriangleTest(Framebuffer& framebuffer, float time)
 	);
 }
 
+// --------------------------------------------------
+// Test 6: Projection Pipeline
+// --------------------------------------------------
+
+void DrawProjectedTriangleTest(Framebuffer& fb, float time)
+{
+    using namespace math;
+
+    // Define triangle in MODEL SPACE
+    Vec3f v0 = {-1.0f, -1.0f, 0.0f};
+    Vec3f v1 = { 1.0f, -1.0f, 0.0f};
+    Vec3f v2 = { 0.0f,  1.0f, 0.0f};
+
+    // Model transform (rotate + move forward)
+    Mat4f model = mul(
+        Translate({0, 0, -3}),
+        RotateY(time)
+    );
+
+    // Camera
+    Camera camera(
+        {0, 0, 0},
+        {0, 0, -1},
+        {0, 1, 0},
+        70.0f * 3.14159f / 180.0f,
+        (float)SCREEN_WIDTH / SCREEN_HEIGHT,
+        0.1f,
+        100.0f
+    );
+
+    Mat4f view = camera.GetViewMatrix();
+    Mat4f proj = camera.GetPerspectiveMatrix();
+
+    // Transform vertices
+    Vec3f p0 = TransformToScreen(v0, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
+    Vec3f p1 = TransformToScreen(v1, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
+    Vec3f p2 = TransformToScreen(v2, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+    // Draw
+    gfx::DrawTriangle(fb,
+        (int)p0.x, (int)p0.y,
+        (int)p1.x, (int)p1.y,
+        (int)p2.x, (int)p2.y,
+        RGBA(255, 255, 255, 255)
+    );
+}
+
+// --------------------------------------------------
+// Test 7: Wireframe Cube (Full 3D Pipeline)
+// --------------------------------------------------
+void DrawWireframeCubeTest(Framebuffer& fb, float time)
+{
+    using namespace math;
+
+    // Cube vertices (Model Space)
+    std::vector<Vec3f> vertices = {
+        {-1, -1, -1}, { 1, -1, -1},
+        { 1,  1, -1}, {-1,  1, -1},
+        {-1, -1,  1}, { 1, -1,  1},
+        { 1,  1,  1}, {-1,  1,  1}
+    };
+
+
+    // Cube edges (index pairs)
+    const int edges[][2] = {
+        {0,1},{1,2},{2,3},{3,0}, // back face
+        {4,5},{5,6},{6,7},{7,4}, // front face
+        {0,4},{1,5},{2,6},{3,7}  // connections
+    };
+
+    // Model transform
+    // Rotate + push cube forward
+    Mat4f model = mul(
+        Translate({0, 0, -5}),
+        mul(RotateY(time), RotateX(time * 0.5f))
+    );
+
+    // Camera
+    Camera camera(
+        {0, 0, 0},     // position
+        {0, 0, -1},    // looking down -Z
+        {0, 1, 0},     // up
+        70.0f * 3.14159f / 180.0f,
+        (float)SCREEN_WIDTH / SCREEN_HEIGHT,
+        0.1f,
+        100.0f
+    );
+
+    Mat4f view = camera.GetViewMatrix();
+    Mat4f proj = camera.GetPerspectiveMatrix();
+
+    // Transform all vertices once
+    std::vector<Vec3f> projected(vertices.size());
+
+    for (size_t i = 0; i < vertices.size(); i++) {
+        projected[i] = TransformToScreen(
+            vertices[i],
+            model,
+            view,
+            proj,
+            SCREEN_WIDTH,
+            SCREEN_HEIGHT
+        );
+    }
+
+    // Draw edges
+    for (const auto& edge : edges) {
+        const Vec3f& p0 = projected[edge[0]];
+        const Vec3f& p1 = projected[edge[1]];
+
+        gfx::DrawLine(
+            fb,
+            (int)p0.x, (int)p0.y,
+            (int)p1.x, (int)p1.y,
+            RGBA(255, 255, 255, 255)
+        );
+    }
+}
+
 void RenderTests(Framebuffer& framebuffer, float time)
 {
 	// ---------------------------------------
@@ -220,9 +340,15 @@ void RenderTests(Framebuffer& framebuffer, float time)
 	// DrawRotatingTriangleTest(framebuffer, time);
 
 	// ---------------------------------------
-	// Phase 4 Test (Transforms) MAIN TEST
+	// Phase 4 Test (Transforms)
 	// ---------------------------------------
-	DrawTransformTriangleTest(framebuffer, time);
+	// DrawTransformTriangleTest(framebuffer, time);
+
+	// ---------------------------------------
+	// Phase 5 Test (Projection)
+	// ---------------------------------------
+	//DrawProjectedTriangleTest(framebuffer, time);
+	DrawWireframeCubeTest(framebuffer, time);
 
 	// ---------------------------------------
 	// Optional Debug Tests

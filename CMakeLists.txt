@@ -11,6 +11,7 @@ find_package(SDL3 CONFIG REQUIRED)
 add_executable(cpu_renderer
     src/main.cpp
 	renderer/draw.cpp
+	math/camera.cpp
 )
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)

@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include "math/math_types.h"
+#include "math/math_utils.h"
 
 namespace math {
 
@@ -41,8 +42,8 @@ namespace math {
     inline Mat4f LookAt(math::Vec3f position, math::Vec3f target, math::Vec3f up) {
     
         Vec3f zAxis = normalize(position - target);         // Camera forward (-Z) points backwards in OpenGL
-        Vec3f xAxis = normalize(cross(zAxis, up));          // Right vector
-        Vec3f yAxis = cross(xAxis, zAxis);                  // True up vector
+        Vec3f xAxis = normalize(cross(up, zAxis));          // Right vector
+        Vec3f yAxis = cross(zAxis, xAxis);                  // True up vector
 
         // Projects camera positon onto each axis
         // and makes camera the origin by negating it
@@ -56,8 +57,7 @@ namespace math {
         };
     }
 
-    inline Mat4f Perspective(float fov, float aspect, float nearPlane, float farPlane)
-    {
+    inline Mat4f Perspective(float fov, float aspect, float nearPlane, float farPlane) {
         float f = 1.0f / std::tan(fov * 0.5f);
 
         return Mat4f{
@@ -66,5 +66,23 @@ namespace math {
             {0, 0, (farPlane + nearPlane) / (nearPlane - farPlane), -1},
             {0, 0, (2 * farPlane * nearPlane) / (nearPlane - farPlane), 0}
         };  
+    }
+
+    inline Vec3f NDCToScreen(const Vec3f& ndc, int width, int height) {
+        float x = (ndc.x + 1.0f) * 0.5f * width;
+        float y = (1.0f - ndc.y) * 0.5f * height; // flip Y
+        float z = ndc.z; // keep for depth later
+
+        return Vec3f{x, y, z};
+    }
+
+    inline Vec3f TransformToScreen(const Vec3f& v, const Mat4f& model, const Mat4f& view, const Mat4f& projection, int width, int height) {
+        Vec4f world = mul(model, ToVec4f(v));
+        Vec4f viewPos = mul(view, world);
+        Vec4f clip = mul(projection, viewPos);
+
+        Vec3f ndc = PerspectiveDivide(clip);
+
+        return NDCToScreen(ndc, width, height);
     }
 }
