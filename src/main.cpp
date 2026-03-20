@@ -4,7 +4,7 @@
 #include "renderer/draw.h"
 #include "math/color.h"
 #include "math/projection.h"
-#include "math/camera.h"
+#include "scene/camera.h"
 
 // Window configuration constants
 constexpr int SCREEN_WIDTH  = 1280;
