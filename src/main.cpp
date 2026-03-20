@@ -3,8 +3,7 @@
 #include "renderer/framebuffer.h"
 #include "renderer/draw.h"
 #include "math/color.h"
-#include "math/math_utils.h"
-#include "math/transform.h"
+#include "math/projection.h"
 #include "math/camera.h"
 
 // Window configuration constants

@@ -18,6 +18,6 @@ class Camera {
     Camera(math::Vec3f pos, math::Vec3f tar, math::Vec3f up, float fovRadians, float aspectRatio, float nearP, float farP)
     : position(pos), target(tar), upDirection(up), fov(fovRadians), aspect(aspectRatio), nearPlane(nearP), farPlane(farP)  {}
 
-    math::Mat4f GetViewMatrix() const;                                                  // Returns camera's view matrix
-    math::Mat4f GetPerspectiveMatrix() const;
+    math::Mat4f GetViewMatrix() const;                  // Returns camera's view matrix
+    math::Mat4f GetPerspectiveMatrix() const;           // Returns cameras perspective matrix
 };
