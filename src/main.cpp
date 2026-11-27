@@ -1,4 +1,5 @@
 #include <iostream>
+#include <array>
 #include <numbers>
 #include <SDL3/SDL.h>
 #include "renderer/framebuffer.h"
@@ -48,6 +49,7 @@ int main() {
 
 	if (!texture) {
 		std::cerr << "Failed to create texture: " << SDL_GetError() << std::endl;
+        SDL_DestroyRenderer(renderer);
         SDL_DestroyWindow(window);
 		SDL_Quit();
 
@@ -75,12 +77,12 @@ int main() {
 		// Renderer Step 1: Clear the Framebuffer
 		framebuffer.Clear(0x1A1A2EFF);
 		
-		// Renderer Step 3: Render tests
-		double time = static_cast<double>(frameStart) * 0.001f;
-		RenderTests(framebuffer, (float)time);
+		// Renderer Step 2: Render tests
+		float time = static_cast<float>(frameStart) * 0.001f;
+		RenderTests(framebuffer, time);
 
 		// Renderer Step 3: Upload CPU buffer to SDL texture
-		SDL_UpdateTexture(texture, nullptr, framebuffer.pixels.data(), SCREEN_WIDTH * sizeof(uint32_t));
+		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * sizeof(uint32_t));
 
 		// Renderer Step 4: Present the texture to window
 		SDL_RenderClear(renderer);
@@ -110,12 +112,11 @@ int main() {
 // --------------------------------------------------
 // Test 1: Gradient background
 // --------------------------------------------------
-void DrawGradientTest(Framebuffer& framebuffer)
-{
+void DrawGradientTest(Framebuffer& framebuffer) {
     for (int y = 0; y < SCREEN_HEIGHT; y++) {
         for (int x = 0; x < SCREEN_WIDTH; x++) {
-            uint8_t r = x % 256;
-            uint8_t g = y % 256;
+            uint8_t r = static_cast<uint8_t>(x % 256);
+            uint8_t g = static_cast<uint8_t>(y % 256);
             uint8_t b = 128;
 
             framebuffer.DrawPixel(x, y, RGBA(r, g, b, 255));
@@ -170,8 +171,7 @@ void DrawRotatingTriangleTest(Framebuffer& framebuffer, float time) {
 // --------------------------------------------------
 // Test 5: Transform Pipeline (Rotation + Translation)
 // --------------------------------------------------
-void DrawTransformTriangleTest(Framebuffer& framebuffer, float time)
-{
+void DrawTransformTriangleTest(Framebuffer& framebuffer, float time) {
 	using namespace math;
 
 	// Define triangle in model space (centered at origin)
@@ -217,8 +217,7 @@ void DrawTransformTriangleTest(Framebuffer& framebuffer, float time)
 // Test 6: Projection Pipeline
 // --------------------------------------------------
 
-void DrawProjectedTriangleTest(Framebuffer& fb, float time)
-{
+void DrawProjectedTriangleTest(Framebuffer& fb, float time) {
     using namespace math;
 
     // Define triangle in MODEL SPACE
@@ -263,17 +262,16 @@ void DrawProjectedTriangleTest(Framebuffer& fb, float time)
 // --------------------------------------------------
 // Test 7: Wireframe Cube (Full 3D Pipeline)
 // --------------------------------------------------
-void DrawWireframeCubeTest(Framebuffer& fb, float time)
-{
+void DrawWireframeCubeTest(Framebuffer& fb, float time) {
     using namespace math;
 
     // Cube vertices (Model Space)
-    std::vector<Vec3f> vertices = {
+    constexpr std::array<Vec3f, 8> vertices = {{
         {-1, -1, -1}, { 1, -1, -1},
         { 1,  1, -1}, {-1,  1, -1},
         {-1, -1,  1}, { 1, -1,  1},
         { 1,  1,  1}, {-1,  1,  1}
-    };
+    }};
 
 
     // Cube edges (index pairs)
@@ -292,7 +290,7 @@ void DrawWireframeCubeTest(Framebuffer& fb, float time)
 
     // Camera
     Camera camera(
-        {0, 0, 0},     // m_position
+        {0, 0, 0},     // position
         {0, 0, -1},    // looking down -Z
         {0, 1, 0},     // up
         70.0f * PI / 180.0f,
@@ -305,7 +303,7 @@ void DrawWireframeCubeTest(Framebuffer& fb, float time)
     Mat4f proj = camera.GetPerspectiveMatrix();
 
     // Transform all vertices once
-    std::vector<Vec3f> projected(vertices.size());
+    std::array<Vec3f, vertices.size()> projected;
 
     for (size_t i = 0; i < vertices.size(); i++) {
         projected[i] = TransformToScreen(
@@ -332,8 +330,7 @@ void DrawWireframeCubeTest(Framebuffer& fb, float time)
     }
 }
 
-void RenderTests(Framebuffer& framebuffer, float time)
-{
+void RenderTests(Framebuffer& framebuffer, float time) {
 	// ---------------------------------------
 	// Background (always on)
 	// ---------------------------------------

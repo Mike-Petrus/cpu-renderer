@@ -5,7 +5,7 @@
 class Camera {
     public:
     
-    math::Vec3f m_position;           // Camera m_position in World Space
+    math::Vec3f m_position;           // Camera position in World Space
     math::Vec3f m_target;             // Point the camera is looking at
     math::Vec3f m_upDirection;        // Up direction (usually {0, 1, 0})
 

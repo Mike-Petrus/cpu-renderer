@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-#include "framebuffer.h"
+#include "renderer/framebuffer.h"
 
 namespace gfx {
     void DrawPixel(Framebuffer& fb, int x, int y, uint32_t color);

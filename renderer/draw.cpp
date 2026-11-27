@@ -1,6 +1,6 @@
 #include <cmath>
 #include <algorithm>
-#include "draw.h"
+#include "renderer/draw.h"
 
 void gfx::DrawPixel(Framebuffer& fb, int x0, int y0, uint32_t color) {
     fb.DrawPixel(x0, y0, color);
@@ -48,60 +48,57 @@ void gfx::DrawTriangle(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, 
 }
 
 void gfx::FillFlatBottomTri(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color) {
-    // Safety
-    if (y1 == y0 || y2 == y0) {
-        return;
-    }
+	if (y1 == y0 || y2 == y0) {
+		return;
+	}
 
-    float invSlope1 = (float)(x1 - x0) / (y1 - y0);
-    float invSlope2 = (float)(x2 - x0) / (y2 - y0);
+	float invSlope1 = static_cast<float>(x1 - x0) / (y1 - y0);
+	float invSlope2 = static_cast<float>(x2 - x0) / (y2 - y0);
 
-    float curX1 = (float)x0;
-    float curX2 = (float)x0;
+	float curX1 = static_cast<float>(x0);
+	float curX2 = static_cast<float>(x0);
 
-    for (int y = y0; y <= y1; y++) {
-        // ceil/floor aligns with raster rules (top-left fill convention)
-        int xStart = (int)std::ceil(curX1);
-        int xEnd = (int)std::floor(curX2);
+	for (int y = y0; y <= y1; y++) {
+		float left = std::min(curX1, curX2);
+		float right = std::max(curX1, curX2);
 
-        if (xStart > xEnd) {
-            std::swap(xStart, xEnd);
-        }
+		int xStart = static_cast<int>(std::ceil(left));
+		int xEnd = static_cast<int>(std::floor(right));
 
-        for (int x = xStart; x <= xEnd; x++) {
-            gfx::DrawPixel(fb, x, y, color);
-        }
+		for (int x = xStart; x <= xEnd; x++) {
+			gfx::DrawPixel(fb, x, y, color);
+		}
 
-        curX1 += invSlope1;
-        curX2 += invSlope2;
-    }
+		curX1 += invSlope1;
+		curX2 += invSlope2;
+	}
 }
 
 void gfx::FillFlatTopTri(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color) {
-    // Safety
-    if (y2 == y0 || y2 == y1) {
-        return;
-    }
+	if (y2 == y0 || y2 == y1) {
+		return;
+	}
 
-    float invSlope1 = (float)(x2 - x0) / (y2 - y0);
-    float invSlope2 = (float)(x2 - x1) / (y2 - y1);
+	float invSlope1 = static_cast<float>(x2 - x0) / (y2 - y0);
+	float invSlope2 = static_cast<float>(x2 - x1) / (y2 - y1);
 
-    float curX1 = (float)x2;
-    float curX2 = (float)x2;
+	float curX1 = static_cast<float>(x2);
+	float curX2 = static_cast<float>(x2);
 
-    for (int y = y2; y >= y0; y--) {
-        int xStart = (int)std::ceil(curX1);
-        int xEnd   = (int)std::floor(curX2);
+	for (int y = y2; y >= y0; y--) {
+		float left = std::min(curX1, curX2);
+		float right = std::max(curX1, curX2);
 
-        if (xStart > xEnd) std::swap(xStart, xEnd);
+		int xStart = static_cast<int>(std::ceil(left));
+		int xEnd = static_cast<int>(std::floor(right));
 
-        for (int x = xStart; x <= xEnd; x++) {
-            gfx::DrawPixel(fb, x, y, color);
-        }
+		for (int x = xStart; x <= xEnd; x++) {
+			gfx::DrawPixel(fb, x, y, color);
+		}
 
-        curX1 -= invSlope1;
-        curX2 -= invSlope2;
-    }
+		curX1 -= invSlope1;
+		curX2 -= invSlope2;
+	}
 }
 
 void gfx::FillTriangle(Framebuffer& fb, int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color) {

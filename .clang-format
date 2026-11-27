@@ -1,0 +1,7 @@
+BasedOnStyle: LLVM
+Standard: c++20
+UseTab: Always
+IndentWidth: 4
+TabWidth: 4
+BreakBeforeBraces: Attach
+ColumnLimit: 0

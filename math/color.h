@@ -37,7 +37,7 @@
 //    b → blue channel  (0–255)
 //    a → alpha channel (0–255)
 //
-// Bit shifting moves each component into its correct m_position:
+// Bit shifting moves each component into its correct position:
 //
 //    r << 24  → moves red into the highest byte
 //    g << 16  → moves green into the next byte
@@ -55,5 +55,5 @@
 //    0xFF0000FF
 // ------------------------------------------------------------
 inline uint32_t RGBA(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-    return (r << 24) | (g << 16) | (b << 8) | a;
+	return (static_cast<uint32_t>(r) << 24) | (static_cast<uint32_t>(g) << 16) | (static_cast<uint32_t>(b) << 8) | static_cast<uint32_t>(a);
 }

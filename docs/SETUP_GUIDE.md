@@ -172,7 +172,7 @@ sudo dnf install SDL3-devel
 Verify installation:
 
 ```bash
-sdl3-config --version
+pkg-config --modversion sdl3
 ```
 
 ## 4) Install CMake
@@ -334,8 +334,8 @@ e.g `C:\Libraries\SDL3\cmake`
 
 Or pass manually when configuring:
 
-```bash
-cmake -S . -B build -DSDL3_DIR="C:/Libraries/SDL3/lib/cmake/SDL3"
+```powershell
+cmake -S . -B build -DSDL3_DIR="C:/Libraries/SDL3/cmake"
 ```
 
 ---
@@ -362,7 +362,7 @@ If no errors appear, you're good.
 
 int main(int argc, char* argv[])
 {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    if (!SDL_Init(SDL_INIT_VIDEO))
     {
         std::cerr << "SDL_Init Error: " << SDL_GetError() << std::endl;
         return 1;
