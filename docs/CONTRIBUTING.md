@@ -10,7 +10,7 @@ All contributors should follow the rules defined below.
 
 # Language & Standard
 
-* **C++17**
+* **C++20**
 * No compiler-specific extensions
 * Keep code portable (Windows + Linux)
 
@@ -49,12 +49,12 @@ struct Mat4;
 
 ## Functions
 
-**camelCase**
+**PascalCase**
 
 ```cpp
-void drawPixel(int x, int y);
-float dot(const Vec3& a, const Vec3& b);
-Mat4 createPerspective(float fov, float aspect);
+void DrawPixel(int x, int y);
+float Dot(const Vec3& a, const Vec3& b);
+Mat4 CreatePerspective(float fov, float aspect);
 ```
 
 ---
@@ -78,7 +78,7 @@ private:
 Use **ALL_CAPS** with `constexpr`.
 
 ```cpp
-constexpr float PI = 3.14159265f;
+constexpr float PI = std::numbers::pi_v<float>;
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;
 ```
@@ -130,6 +130,16 @@ This project intentionally mirrors OpenGL’s mathematical conventions to ensure
 * +X → Right
 * +Y → Up
 * -Z → Forward
+
+---
+
+## Vector Convention
+
+Vectors are treated as column vectors.
+
+Matrix-vector multiplication follows:
+
+    result = M * v
 
 ---
 
@@ -219,4 +229,3 @@ Before submitting:
 * No warnings under `/W4` (MSVC) or `-Wall -Wextra -Wpedantic`
 
 ---
-
