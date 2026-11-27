@@ -1,10 +1,13 @@
 #include <iostream>
+#include <numbers>
 #include <SDL3/SDL.h>
 #include "renderer/framebuffer.h"
 #include "renderer/draw.h"
 #include "math/color.h"
 #include "math/projection.h"
 #include "scene/camera.h"
+
+constexpr float PI = std::numbers::pi_v<float>;
 
 // Window configuration constants
 constexpr int SCREEN_WIDTH  = 1280;
@@ -15,7 +18,7 @@ constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
 
 void RenderTests(Framebuffer& framebuffer, float time);
 
-int main(int argc, char* argv[]) {
+int main() {
    
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
 		std::cerr << "SDL initialization failed: " << SDL_GetError() << std::endl;
@@ -45,6 +48,10 @@ int main(int argc, char* argv[]) {
 
 	if (!texture) {
 		std::cerr << "Failed to create texture: " << SDL_GetError() << std::endl;
+        SDL_DestroyWindow(window);
+		SDL_Quit();
+
+		return -1;
 	}
 
 	Framebuffer framebuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -230,7 +237,7 @@ void DrawProjectedTriangleTest(Framebuffer& fb, float time)
         {0, 0, 0},
         {0, 0, -1},
         {0, 1, 0},
-        70.0f * 3.14159f / 180.0f,
+        70.0f * PI / 180.0f,
         (float)SCREEN_WIDTH / SCREEN_HEIGHT,
         0.1f,
         100.0f
@@ -285,10 +292,10 @@ void DrawWireframeCubeTest(Framebuffer& fb, float time)
 
     // Camera
     Camera camera(
-        {0, 0, 0},     // position
+        {0, 0, 0},     // m_position
         {0, 0, -1},    // looking down -Z
         {0, 1, 0},     // up
-        70.0f * 3.14159f / 180.0f,
+        70.0f * PI / 180.0f,
         (float)SCREEN_WIDTH / SCREEN_HEIGHT,
         0.1f,
         100.0f

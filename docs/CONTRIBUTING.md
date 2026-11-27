@@ -229,4 +229,3 @@ Before submitting:
 * No warnings under `/W4` (MSVC) or `-Wall -Wextra -Wpedantic`
 
 ---
-

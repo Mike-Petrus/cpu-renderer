@@ -1,3 +1,4 @@
+#pragma once
 #include "external/linalg.h"
  
 namespace math {

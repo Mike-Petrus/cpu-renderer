@@ -37,7 +37,7 @@
 //    b → blue channel  (0–255)
 //    a → alpha channel (0–255)
 //
-// Bit shifting moves each component into its correct position:
+// Bit shifting moves each component into its correct m_position:
 //
 //    r << 24  → moves red into the highest byte
 //    g << 16  → moves green into the next byte

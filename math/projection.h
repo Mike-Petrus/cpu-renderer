@@ -4,34 +4,34 @@
 
 namespace math {
 
-        // Builds a View Matrix that transforms world-space coordinates into camera-space.
-        //
-        // The camera is defined by:
-        // - position: where the camera is located
-        // - target:   what the camera is looking at
-        // - up:       the world "up" direction
-        //
-        // This constructs an orthonormal basis:
-        // - zAxis = camera forward direction (points backward in OpenGL: position - target)
-        // - xAxis = camera right vector
-        // - yAxis = camera true up vector
-        //
-        // The translation moves the world so that the camera becomes the origin.
-        inline Mat4f LookAt(math::Vec3f position, math::Vec3f target, math::Vec3f up) {
+    // Builds a View Matrix that transforms world-space coordinates into camera-space.
+    //
+    // The camera is defined by:
+    // - m_position: where the camera is located
+    // - m_target:   what the camera is looking at
+    // - up:       the world "up" direction
+    //
+    // This constructs an orthonormal basis:
+    // - zAxis = camera forward direction (points backward in OpenGL: m_position - m_target)
+    // - xAxis = camera right vector
+    // - yAxis = camera true up vector
+    //
+    // The translation moves the world so that the camera becomes the origin.
+    inline Mat4f LookAt(math::Vec3f m_position, math::Vec3f m_target, math::Vec3f up) {
     
-        Vec3f zAxis = normalize(position - target);         // Camera forward (-Z) points backwards in OpenGL
+        Vec3f zAxis = normalize(m_position - m_target);         // Camera forward (-Z) points backwards in OpenGL
         Vec3f xAxis = normalize(cross(up, zAxis));          // Right vector
         Vec3f yAxis = cross(zAxis, xAxis);                  // True up vector
 
         // Projects camera positon onto each axis
         // and makes camera the origin by negating it
-        Vec3f translation = {-dot(xAxis, position), -dot(yAxis, position), -dot(zAxis, position)};
+        Vec3f translation = {-dot(xAxis, m_position), -dot(yAxis, m_position), -dot(zAxis, m_position)};
 
         return Mat4f{
-            {xAxis.x, yAxis.x, zAxis.x, translation.x},
-            {xAxis.y, yAxis.y, zAxis.y, translation.y},
-            {xAxis.z, yAxis.z, zAxis.z, translation.z},
-            {0, 0, 0, 1}
+            {xAxis.x, yAxis.x, zAxis.x, 0.0f},
+            {xAxis.y, yAxis.y, zAxis.y, 0.0f},
+            {xAxis.z, yAxis.z, zAxis.z, 0.0f},
+            {translation.x, translation.y, translation.z, 1.0f}
         };
     }
 
@@ -41,20 +41,20 @@ namespace math {
     // Objects farther from the camera appear smaller after the perspective divide.
     //
     // Parameters:
-    // - fov: vertical field of view (in radians)
-    // - aspect: width / height of the viewport
-    // - nearPlane, farPlane: depth clipping range
+    // - m_fov: vertical field of view (in radians)
+    // - m_aspect: width / height of the viewport
+    // - m_nearPlane, m_farPlane: depth clipping range
     //
     // After this transform, coordinates must undergo perspective divide (divide by w)
     // to reach Normalized Device Coordinates (NDC).
-    inline Mat4f Perspective(float fov, float aspect, float nearPlane, float farPlane) {
-        float f = 1.0f / std::tan(fov * 0.5f);
+    inline Mat4f Perspective(float m_fov, float m_aspect, float m_nearPlane, float m_farPlane) {
+        float f = 1.0f / std::tan(m_fov * 0.5f);
 
         return Mat4f{
-            {f / aspect, 0, 0, 0},
+            {f / m_aspect, 0, 0, 0},
             {0, f, 0, 0},
-            {0, 0, (farPlane + nearPlane) / (nearPlane - farPlane), -1},
-            {0, 0, (2 * farPlane * nearPlane) / (nearPlane - farPlane), 0}
+            {0, 0, (m_farPlane + m_nearPlane) / (m_nearPlane - m_farPlane), -1},
+            {0, 0, (2 * m_farPlane * m_nearPlane) / (m_nearPlane - m_farPlane), 0}
         };  
     }
 
