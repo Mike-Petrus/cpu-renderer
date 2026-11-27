@@ -28,10 +28,10 @@ namespace math {
         Vec3f translation = {-dot(xAxis, position), -dot(yAxis, position), -dot(zAxis, position)};
 
         return Mat4f{
-            {xAxis.x, xAxis.y, xAxis.z, 0},
-            {yAxis.x, yAxis.y, yAxis.z, 0},
-            {zAxis.x, zAxis.y, zAxis.z, 0},
-            {translation.x, translation.y, translation.z, 1}
+            {xAxis.x, yAxis.x, zAxis.x, translation.x},
+            {xAxis.y, yAxis.y, zAxis.y, translation.y},
+            {xAxis.z, yAxis.z, zAxis.z, translation.z},
+            {0, 0, 0, 1}
         };
     }
 
