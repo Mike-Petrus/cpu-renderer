@@ -17,13 +17,13 @@ namespace math {
 	// - yAxis = camera true up vector
 	//
 	// The translation moves the world so that the camera becomes the origin.
-	inline Mat4f LookAt(math::Vec3f position, math::Vec3f target, math::Vec3f up) {
+	inline Mat4f LookAt(const Vec3f& position, const Vec3f& target, const Vec3f& up) {
 
 		Vec3f zAxis = normalize(position - target); // Camera forward (-Z) points backwards in OpenGL
 		Vec3f xAxis = normalize(cross(up, zAxis));	// Right vector
 		Vec3f yAxis = cross(zAxis, xAxis);			// True up vector
 
-		// Projects camera positon onto each axis
+		// Projects camera position onto each axis
 		// and makes camera the origin by negating it
 		Vec3f translation = {-dot(xAxis, position), -dot(yAxis, position), -dot(zAxis, position)};
 

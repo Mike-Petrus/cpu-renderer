@@ -263,30 +263,27 @@ void DrawWireframeCubeTest(Framebuffer& fb, float time) {
 
 	// Cube edges (index pairs)
 	const int edges[][2] = {
-		{0, 1}, {1, 2}, {2, 3}, {3, 0}, // back face
-		{4, 5},
-		{5, 6},
-		{6, 7},
-		{7, 4}, // front face
-		{0, 4},
-		{1, 5},
-		{2, 6},
-		{3, 7} // connections
+		// back face
+		{0, 1}, {1, 2}, {2, 3}, {3, 0}, 
+		// front face
+		{4, 5}, {5, 6}, {6, 7}, {7, 4}, 
+		// connections
+		{0, 4}, {1, 5}, {2, 6}, {3, 7}
 	};
 
 	// Model transform
-	// Rotate + push cube forward
-	Mat4f model = mul(
-		Translate({0, 0, -5}),
-		mul(RotateY(time), RotateX(time * 0.5f)));
+	Mat4f model = mul(RotateY(time), RotateX(time * 0.5f));
 
-	// Camera
+	// Off-origin orbiting camera looking at the origin
+	float radius = 5.0f;
+	Vec3f camPos = {std::sin(time * 0.5f) * radius, 2.0f, std::cos(time * 0.5f) * radius};
+
 	Camera camera(
-		{0, 0, 0},	// position
-		{0, 0, -1}, // looking down -Z
-		{0, 1, 0},	// up
+		camPos,     // position
+		{0, 0, 0},  // target (world origin)
+		{0, 1, 0},  // up
 		70.0f * PI / 180.0f,
-		(float)SCREEN_WIDTH / SCREEN_HEIGHT,
+		static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT,
 		0.1f,
 		100.0f);
 
