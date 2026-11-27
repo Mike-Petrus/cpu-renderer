@@ -321,7 +321,7 @@ endif()
 ###  Windows
 
 Set environment variable:
-* Search environvment variables or find it through control panel
+* Search environment variables or find it through control panel
 * Click Advanced tab -> Environment Variables
 * Under System Variables click New...
 
@@ -360,7 +360,7 @@ If no errors appear, you're good.
 #include <SDL3/SDL.h>
 #include <iostream>
 
-int main(int argc, char* argv[])
+int main()
 {
     if (!SDL_Init(SDL_INIT_VIDEO))
     {

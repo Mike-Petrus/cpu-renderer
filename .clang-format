@@ -4,4 +4,6 @@ UseTab: Always
 IndentWidth: 4
 TabWidth: 4
 BreakBeforeBraces: Attach
+NamespaceIndentation: All
+PointerAlignment: Left
 ColumnLimit: 0

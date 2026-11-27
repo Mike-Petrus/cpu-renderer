@@ -9,7 +9,7 @@ find_package(SDL3 CONFIG REQUIRED)
 
 # ADD new cpp files
 add_executable(cpu_renderer
-    src/main.cpp
+	src/main.cpp
 	renderer/draw.cpp
 	scene/camera.cpp
 )

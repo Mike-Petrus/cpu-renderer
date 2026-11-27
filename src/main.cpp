@@ -1,17 +1,17 @@
-#include <iostream>
-#include <array>
-#include <numbers>
-#include <SDL3/SDL.h>
-#include "renderer/framebuffer.h"
-#include "renderer/draw.h"
 #include "math/color.h"
 #include "math/projection.h"
+#include "renderer/draw.h"
+#include "renderer/framebuffer.h"
 #include "scene/camera.h"
+#include <SDL3/SDL.h>
+#include <array>
+#include <iostream>
+#include <numbers>
 
 constexpr float PI = std::numbers::pi_v<float>;
 
 // Window configuration constants
-constexpr int SCREEN_WIDTH  = 1280;
+constexpr int SCREEN_WIDTH = 1280;
 constexpr int SCREEN_HEIGHT = 720;
 
 constexpr int TARGET_FPS = 100;
@@ -20,7 +20,7 @@ constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
 void RenderTests(Framebuffer& framebuffer, float time);
 
 int main() {
-   
+
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
 		std::cerr << "SDL initialization failed: " << SDL_GetError() << std::endl;
 		return -1;
@@ -49,8 +49,8 @@ int main() {
 
 	if (!texture) {
 		std::cerr << "Failed to create texture: " << SDL_GetError() << std::endl;
-        SDL_DestroyRenderer(renderer);
-        SDL_DestroyWindow(window);
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroyWindow(window);
 		SDL_Quit();
 
 		return -1;
@@ -67,16 +67,16 @@ int main() {
 
 		while (SDL_PollEvent(&event)) {
 			switch (event.type) {
-				case SDL_EVENT_QUIT:
-				case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-					running = false;
-					break;
+			case SDL_EVENT_QUIT:
+			case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+				running = false;
+				break;
 			}
 		}
 
 		// Renderer Step 1: Clear the Framebuffer
 		framebuffer.Clear(0x1A1A2EFF);
-		
+
 		// Renderer Step 2: Render tests
 		float time = static_cast<float>(frameStart) * 0.001f;
 		RenderTests(framebuffer, time);
@@ -96,9 +96,8 @@ int main() {
 		float remaining = TARGET_FRAME_TIME - frameTime;
 
 		if (remaining > 0.0f) {
-				SDL_Delay((Uint32)remaining);
+			SDL_Delay((Uint32)remaining);
 		}
-		
 	}
 
 	SDL_DestroyTexture(texture);
@@ -113,59 +112,59 @@ int main() {
 // Test 1: Gradient background
 // --------------------------------------------------
 void DrawGradientTest(Framebuffer& framebuffer) {
-    for (int y = 0; y < SCREEN_HEIGHT; y++) {
-        for (int x = 0; x < SCREEN_WIDTH; x++) {
-            uint8_t r = static_cast<uint8_t>(x % 256);
-            uint8_t g = static_cast<uint8_t>(y % 256);
-            uint8_t b = 128;
+	for (int y = 0; y < SCREEN_HEIGHT; y++) {
+		for (int x = 0; x < SCREEN_WIDTH; x++) {
+			uint8_t r = static_cast<uint8_t>(x % 256);
+			uint8_t g = static_cast<uint8_t>(y % 256);
+			uint8_t b = 128;
 
-            framebuffer.DrawPixel(x, y, RGBA(r, g, b, 255));
-        }
-    }
+			framebuffer.DrawPixel(x, y, RGBA(r, g, b, 255));
+		}
+	}
 }
 
 // --------------------------------------------------
 // Test 2: Random lines
 // --------------------------------------------------
 void DrawRandomLinesTest(Framebuffer& framebuffer, const std::vector<std::vector<int>>& lines) {
-    for (const auto& line : lines) {
-        gfx::DrawLine(framebuffer, line[0], line[1], line[2], line[3], RGBA(255, 255, 255, 255));
-    }
+	for (const auto& line : lines) {
+		gfx::DrawLine(framebuffer, line[0], line[1], line[2], line[3], RGBA(255, 255, 255, 255));
+	}
 }
 
 // --------------------------------------------------
 // Test 3: Static triangle
 // --------------------------------------------------
 void DrawStaticTriangleTest(Framebuffer& framebuffer) {
-    gfx::DrawTriangle(framebuffer,
-        200, 100,
-        400, 500,
-        800, 200,
-        RGBA(255, 255, 255, 255));
+	gfx::DrawTriangle(framebuffer,
+					  200, 100,
+					  400, 500,
+					  800, 200,
+					  RGBA(255, 255, 255, 255));
 }
 
 // --------------------------------------------------
 // Test 4: Rotating + Filled Triangle
 // --------------------------------------------------
 void DrawRotatingTriangleTest(Framebuffer& framebuffer, float time) {
-    int cx = SCREEN_WIDTH / 2;
-    int cy = SCREEN_HEIGHT / 2;
-    int size = 200;
+	int cx = SCREEN_WIDTH / 2;
+	int cy = SCREEN_HEIGHT / 2;
+	int size = 200;
 
-    int x0 = (int)(cx + std::cos(time) * size);
-    int y0 = (int)(cy + std::sin(time) * size);
+	int x0 = (int)(cx + std::cos(time) * size);
+	int y0 = (int)(cy + std::sin(time) * size);
 
-    int x1 = (int)(cx + std::cos(time + 2.094f) * size);
-    int y1 = (int)(cy + std::sin(time + 2.094f) * size);
+	int x1 = (int)(cx + std::cos(time + 2.094f) * size);
+	int y1 = (int)(cy + std::sin(time + 2.094f) * size);
 
-    int x2 = (int)(cx + std::cos(time + 4.188f) * size);
-    int y2 = (int)(cy + std::sin(time + 4.188f) * size);
+	int x2 = (int)(cx + std::cos(time + 4.188f) * size);
+	int y2 = (int)(cy + std::sin(time + 4.188f) * size);
 
-    // Outline
-    gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
+	// Outline
+	gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
 
-    // Fill
-    gfx::FillTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(0, 0, 255, 255));
+	// Fill
+	gfx::FillTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(0, 0, 255, 255));
 }
 
 // --------------------------------------------------
@@ -176,14 +175,13 @@ void DrawTransformTriangleTest(Framebuffer& framebuffer, float time) {
 
 	// Define triangle in model space (centered at origin)
 	Vec3f v0 = {-50.0f, -50.0f, 0.0f};
-	Vec3f v1 = { 50.0f, -50.0f, 0.0f};
-	Vec3f v2 = {  0.0f,  50.0f, 0.0f};
+	Vec3f v1 = {50.0f, -50.0f, 0.0f};
+	Vec3f v2 = {0.0f, 50.0f, 0.0f};
 
 	// Build model transform
 	Mat4f model = mul(
 		Translate({SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.5f, 0.0f}),
-		RotateZ(time)
-	);
+		RotateZ(time));
 
 	// Transform vertices
 	Vec4f tv0 = mul(model, ToVec4f(v0));
@@ -200,8 +198,7 @@ void DrawTransformTriangleTest(Framebuffer& framebuffer, float time) {
 		(int)p0.x, (int)p0.y,
 		(int)p1.x, (int)p1.y,
 		(int)p2.x, (int)p2.y,
-		RGBA(255, 255, 255, 255)
-	);
+		RGBA(255, 255, 255, 255));
 
 	// Fill
 	gfx::FillTriangle(
@@ -209,8 +206,7 @@ void DrawTransformTriangleTest(Framebuffer& framebuffer, float time) {
 		(int)p0.x, (int)p0.y,
 		(int)p1.x, (int)p1.y,
 		(int)p2.x, (int)p2.y,
-		RGBA(255, 100, 100, 255)
-	);
+		RGBA(255, 100, 100, 255));
 }
 
 // --------------------------------------------------
@@ -218,116 +214,109 @@ void DrawTransformTriangleTest(Framebuffer& framebuffer, float time) {
 // --------------------------------------------------
 
 void DrawProjectedTriangleTest(Framebuffer& fb, float time) {
-    using namespace math;
+	using namespace math;
 
-    // Define triangle in MODEL SPACE
-    Vec3f v0 = {-1.0f, -1.0f, 0.0f};
-    Vec3f v1 = { 1.0f, -1.0f, 0.0f};
-    Vec3f v2 = { 0.0f,  1.0f, 0.0f};
+	// Define triangle in MODEL SPACE
+	Vec3f v0 = {-1.0f, -1.0f, 0.0f};
+	Vec3f v1 = {1.0f, -1.0f, 0.0f};
+	Vec3f v2 = {0.0f, 1.0f, 0.0f};
 
-    // Model transform (rotate + move forward)
-    Mat4f model = mul(
-        Translate({0, 0, -3}),
-        RotateY(time)
-    );
+	// Model transform (rotate + move forward)
+	Mat4f model = mul(
+		Translate({0, 0, -3}),
+		RotateY(time));
 
-    // Camera
-    Camera camera(
-        {0, 0, 0},
-        {0, 0, -1},
-        {0, 1, 0},
-        70.0f * PI / 180.0f,
-        (float)SCREEN_WIDTH / SCREEN_HEIGHT,
-        0.1f,
-        100.0f
-    );
+	// Camera
+	Camera camera(
+		{0, 0, 0},
+		{0, 0, -1},
+		{0, 1, 0},
+		70.0f * PI / 180.0f,
+		(float)SCREEN_WIDTH / SCREEN_HEIGHT,
+		0.1f,
+		100.0f);
 
-    Mat4f view = camera.GetViewMatrix();
-    Mat4f proj = camera.GetPerspectiveMatrix();
+	Mat4f view = camera.GetViewMatrix();
+	Mat4f proj = camera.GetPerspectiveMatrix();
 
-    // Transform vertices
-    Vec3f p0 = TransformToScreen(v0, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
-    Vec3f p1 = TransformToScreen(v1, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
-    Vec3f p2 = TransformToScreen(v2, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
+	// Transform vertices
+	Vec3f p0 = TransformToScreen(v0, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
+	Vec3f p1 = TransformToScreen(v1, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
+	Vec3f p2 = TransformToScreen(v2, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    // Draw
-    gfx::DrawTriangle(fb,
-        (int)p0.x, (int)p0.y,
-        (int)p1.x, (int)p1.y,
-        (int)p2.x, (int)p2.y,
-        RGBA(255, 255, 255, 255)
-    );
+	// Draw
+	gfx::DrawTriangle(fb,
+					  (int)p0.x, (int)p0.y,
+					  (int)p1.x, (int)p1.y,
+					  (int)p2.x, (int)p2.y,
+					  RGBA(255, 255, 255, 255));
 }
 
 // --------------------------------------------------
 // Test 7: Wireframe Cube (Full 3D Pipeline)
 // --------------------------------------------------
 void DrawWireframeCubeTest(Framebuffer& fb, float time) {
-    using namespace math;
+	using namespace math;
 
-    // Cube vertices (Model Space)
-    constexpr std::array<Vec3f, 8> vertices = {{
-        {-1, -1, -1}, { 1, -1, -1},
-        { 1,  1, -1}, {-1,  1, -1},
-        {-1, -1,  1}, { 1, -1,  1},
-        { 1,  1,  1}, {-1,  1,  1}
-    }};
+	// Cube vertices (Model Space)
+	constexpr std::array<Vec3f, 8> vertices = {{{-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1}, {-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1}}};
 
+	// Cube edges (index pairs)
+	const int edges[][2] = {
+		{0, 1}, {1, 2}, {2, 3}, {3, 0}, // back face
+		{4, 5},
+		{5, 6},
+		{6, 7},
+		{7, 4}, // front face
+		{0, 4},
+		{1, 5},
+		{2, 6},
+		{3, 7} // connections
+	};
 
-    // Cube edges (index pairs)
-    const int edges[][2] = {
-        {0,1},{1,2},{2,3},{3,0}, // back face
-        {4,5},{5,6},{6,7},{7,4}, // front face
-        {0,4},{1,5},{2,6},{3,7}  // connections
-    };
+	// Model transform
+	// Rotate + push cube forward
+	Mat4f model = mul(
+		Translate({0, 0, -5}),
+		mul(RotateY(time), RotateX(time * 0.5f)));
 
-    // Model transform
-    // Rotate + push cube forward
-    Mat4f model = mul(
-        Translate({0, 0, -5}),
-        mul(RotateY(time), RotateX(time * 0.5f))
-    );
+	// Camera
+	Camera camera(
+		{0, 0, 0},	// position
+		{0, 0, -1}, // looking down -Z
+		{0, 1, 0},	// up
+		70.0f * PI / 180.0f,
+		(float)SCREEN_WIDTH / SCREEN_HEIGHT,
+		0.1f,
+		100.0f);
 
-    // Camera
-    Camera camera(
-        {0, 0, 0},     // position
-        {0, 0, -1},    // looking down -Z
-        {0, 1, 0},     // up
-        70.0f * PI / 180.0f,
-        (float)SCREEN_WIDTH / SCREEN_HEIGHT,
-        0.1f,
-        100.0f
-    );
+	Mat4f view = camera.GetViewMatrix();
+	Mat4f proj = camera.GetPerspectiveMatrix();
 
-    Mat4f view = camera.GetViewMatrix();
-    Mat4f proj = camera.GetPerspectiveMatrix();
+	// Transform all vertices once
+	std::array<Vec3f, vertices.size()> projected;
 
-    // Transform all vertices once
-    std::array<Vec3f, vertices.size()> projected;
+	for (size_t i = 0; i < vertices.size(); i++) {
+		projected[i] = TransformToScreen(
+			vertices[i],
+			model,
+			view,
+			proj,
+			SCREEN_WIDTH,
+			SCREEN_HEIGHT);
+	}
 
-    for (size_t i = 0; i < vertices.size(); i++) {
-        projected[i] = TransformToScreen(
-            vertices[i],
-            model,
-            view,
-            proj,
-            SCREEN_WIDTH,
-            SCREEN_HEIGHT
-        );
-    }
+	// Draw edges
+	for (const auto& edge : edges) {
+		const Vec3f& p0 = projected[edge[0]];
+		const Vec3f& p1 = projected[edge[1]];
 
-    // Draw edges
-    for (const auto& edge : edges) {
-        const Vec3f& p0 = projected[edge[0]];
-        const Vec3f& p1 = projected[edge[1]];
-
-        gfx::DrawLine(
-            fb,
-            (int)p0.x, (int)p0.y,
-            (int)p1.x, (int)p1.y,
-            RGBA(255, 255, 255, 255)
-        );
-    }
+		gfx::DrawLine(
+			fb,
+			(int)p0.x, (int)p0.y,
+			(int)p1.x, (int)p1.y,
+			RGBA(255, 255, 255, 255));
+	}
 }
 
 void RenderTests(Framebuffer& framebuffer, float time) {
@@ -350,7 +339,7 @@ void RenderTests(Framebuffer& framebuffer, float time) {
 	// ---------------------------------------
 	// Phase 5 Test (Projection)
 	// ---------------------------------------
-	//DrawProjectedTriangleTest(framebuffer, time);
+	// DrawProjectedTriangleTest(framebuffer, time);
 	DrawWireframeCubeTest(framebuffer, time);
 
 	// ---------------------------------------
