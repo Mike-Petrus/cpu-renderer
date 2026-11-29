@@ -90,7 +90,7 @@ int main() {
 		RenderPhase6Scene(framebuffer, depthbuffer, cube, time);
 
 		// Step 3: Upload the finished CPU framebuffer to the streaming SDL texture
-		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * sizeof(uint32_t));
+		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), static_cast<int>(SCREEN_WIDTH * sizeof(uint32_t)));
 
 		// Renderer Step 4: Present the texture to window
 		SDL_RenderClear(renderer);
