@@ -15,6 +15,8 @@ constexpr float PI = std::numbers::pi_v<float>;
 constexpr int SCREEN_WIDTH = 1280;
 constexpr int SCREEN_HEIGHT = 720;
 
+constexpr int BYTES_PER_PIXEL = static_cast<int>(sizeof(uint32_t));
+
 constexpr int TARGET_FPS = 100;
 constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
 
@@ -90,7 +92,7 @@ int main() {
 		RenderPhase6Scene(framebuffer, depthbuffer, cube, time);
 
 		// Step 3: Upload the finished CPU framebuffer to the streaming SDL texture
-		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), static_cast<int>(SCREEN_WIDTH * sizeof(uint32_t)));
+		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * BYTES_PER_PIXEL);
 
 		// Renderer Step 4: Present the texture to window
 		SDL_RenderClear(renderer);
