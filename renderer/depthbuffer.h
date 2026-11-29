@@ -13,7 +13,7 @@ class Depthbuffer {
 
 	// If the new depth value z < current depth(x,y), the new
 	// fragment is closer. Overwrite stored depth and return true
-    // so the caller can draw the pixel
+	// so the caller can draw the pixel
 	bool TestAndSet(int x, int y, float depth) {
 		if (x < 0 || x >= m_width || y < 0 || y >= m_height || depth < -1.0f) {
 			return false;

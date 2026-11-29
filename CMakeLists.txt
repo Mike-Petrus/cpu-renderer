@@ -12,7 +12,6 @@ add_executable(cpu_renderer
 	src/main.cpp
 	renderer/draw.cpp
 	scene/camera.cpp
-	renderer/depthbuffer.h
 	scene/mesh.cpp
 	renderer/rasterizer.cpp
 )

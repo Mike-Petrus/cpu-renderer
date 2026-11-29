@@ -75,6 +75,10 @@ namespace math {
 		return Vec3f{x, y, z};
 	}
 
+
+	/////////////////////////////////////////////
+	////		Obsolete in Phase 6			/////
+	/////////////////////////////////////////////
 	// Transforms a 3D point from Model Space all the way to Screen Space.
 	//
 	// Pipeline:
