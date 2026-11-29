@@ -40,6 +40,9 @@
 # debug information files
 *.dwo
 
+# Repo output
+repo_bundle*.txt
+
 # CMake build directories
 /build/
 /build-*/

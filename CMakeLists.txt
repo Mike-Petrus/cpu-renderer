@@ -12,6 +12,9 @@ add_executable(cpu_renderer
 	src/main.cpp
 	renderer/draw.cpp
 	scene/camera.cpp
+	renderer/depthbuffer.h
+	scene/mesh.cpp
+	renderer/rasterizer.cpp
 )
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)

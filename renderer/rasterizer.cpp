@@ -1,0 +1,121 @@
+#include "renderer/rasterizer.h"
+#include "math/math_utils.h"
+#include "math/projection.h"
+#include <algorithm>
+#include <cmath>
+
+// Computes the 2D signed cross product (p - a) x (b - a) in screen space (ignoring z)
+// The sign tells us which side of the directed edge a -> b the point p lies on
+// The magnitude equals twice the area of the triangle formed by a, b, and p
+float gfx::EdgeFunction(const math::Vec3f& a, const math::Vec3f& b, const math::Vec3f& p) {
+	return (p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x);
+}
+
+void gfx::DrawTriangle3D(
+	Framebuffer& fb,
+	Depthbuffer& db,
+	const math::Vec3f& v0,
+	const math::Vec3f& v1,
+	const math::Vec3f& v2,
+	uint32_t color) {
+
+	// Signed double-area of the full triangle
+	// With 3D CCW winding mapped to a Y-down screen, front-facing triangles produce ATotal > 0
+	float ATotal = gfx::EdgeFunction(v0, v1, v2);
+
+	// Back-face culling and degenerate guard:
+	// ATotal < 0 means the triangle faces away from the camera; ATotal == 0 means zero screen area
+	if (ATotal <= 0.0f) {
+		return;
+	}
+
+	// Compute the triangle's screen-space bounding box (AABB) and clamp it to the framebuffer
+	// so we only test pixels that can actually lie inside the triangle and on screen
+	int minX = static_cast<int>(std::floor(std::min({v0.x, v1.x, v2.x})));
+	minX = std::max(0, minX);
+
+	int maxX = static_cast<int>(std::ceil(std::max({v0.x, v1.x, v2.x})));
+	maxX = std::min(fb.Width() - 1, maxX);
+
+	int minY = static_cast<int>(std::floor(std::min({v0.y, v1.y, v2.y})));
+	minY = std::max(0, minY);
+
+	int maxY = static_cast<int>(std::ceil(std::max({v0.y, v1.y, v2.y})));
+	maxY = std::min(fb.Height() - 1, maxY);
+
+	// Walk row-by-row (y outer, x inner) for sequential, cache-friendly buffer access
+	for (int y = minY; y <= maxY; y++) {
+		for (int x = minX; x <= maxX; x++) {
+			// Sample at the center of the current pixel
+			math::Vec3f p = {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, 0.0f};
+
+			// Evaluate edge functions against each opposite edge of the triangle
+			float w0 = gfx::EdgeFunction(v1, v2, p); // Opposite v0
+			float w1 = gfx::EdgeFunction(v2, v0, p); // Opposite v1
+			float w2 = gfx::EdgeFunction(v0, v1, p); // Opposite v2
+
+			// Because ATotal > 0, the pixel is inside (or on the boundary of) the triangle iff all weights >= 0
+			// Using >= 0 instead of > 0 prevents 1-pixel cracks along shared edges between adjacent triangles
+			if (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) {
+				// Normalize weights into barycentric coordinates (alpha + beta + gamma == 1)
+				float alpha = w0 / ATotal;
+				float beta = w1 / ATotal;
+				float gamma = 1.0f - alpha - beta;
+
+				// Interpolate NDC depth across the triangle (linear in screen space for OpenGL perspective z)
+				float z = alpha * v0.z + beta * v1.z + gamma * v2.z;
+
+				// Only draw the pixel if this fragment is closer than what is already in the depth buffer
+				if (db.TestAndSet(x, y, z)) {
+					fb.DrawPixel(x, y, color);
+				}
+			}
+		}
+	}
+}
+
+void gfx::RenderMesh(
+	Framebuffer& fb,
+	Depthbuffer& db,
+	const Mesh& mesh,
+	const math::Mat4f& model,
+	const math::Mat4f& view,
+	const math::Mat4f& projection) {
+	// Combine Model, View, and Projection once per mesh instead of per vertex
+	// Column-major transforms apply right-to-left: model first, then view, then projection
+	math::Mat4f MVP = mul(projection, view, model);
+
+	for (const Triangle& t : mesh.triangles) {
+		// Look up the triangle's three model-space vertices using its index triple
+		const math::Vec3f& p0 = mesh.vertices[t.i0];
+		const math::Vec3f& p1 = mesh.vertices[t.i1];
+		const math::Vec3f& p2 = mesh.vertices[t.i2];
+
+		// Promote each 3D point to 4D homogeneous coordinates (w = 1.0f so translation applies)
+		// and transform directly from Model Space into Clip Space
+		math::Vec4f c0 = mul(MVP, math::Vec4f{p0.x, p0.y, p0.z, 1.0f});
+		math::Vec4f c1 = mul(MVP, math::Vec4f{p1.x, p1.y, p1.z, 1.0f});
+		math::Vec4f c2 = mul(MVP, math::Vec4f{p2.x, p2.y, p2.z, 1.0f});
+
+		// Temporary near-plane guard (full frustum clipping is deferred)
+		// Since clip.w == -z_view, any vertex with w <= 0 lies at or behind the camera;
+		// skipping the triangle avoids divide-by-zero asserts and inverted projections
+		if (c0.w <= 0.0f || c1.w <= 0.0f || c2.w <= 0.0f) {
+			continue;
+		}
+
+		// Perspective divide (Clip Space -> NDC [-1, 1]^3): divides x, y, z by w
+		// to apply perspective foreshortening and map depth into [-1 (near), +1 (far)]
+		math::Vec3f ndc_0 = math::PerspectiveDivide(c0);
+		math::Vec3f ndc_1 = math::PerspectiveDivide(c1);
+		math::Vec3f ndc_2 = math::PerspectiveDivide(c2);
+
+		// Map NDC x and y into Y-down screen pixel coordinates while preserving ndc.z for the depth buffer
+		math::Vec3f screen_0 = math::NDCToScreen(ndc_0, fb.Width(), fb.Height());
+		math::Vec3f screen_1 = math::NDCToScreen(ndc_1, fb.Width(), fb.Height());
+		math::Vec3f screen_2 = math::NDCToScreen(ndc_2, fb.Width(), fb.Height());
+
+		// Rasterize the projected triangle with back-face culling and depth testing
+		gfx::DrawTriangle3D(fb, db, screen_0, screen_1, screen_2, t.color);
+	}
+}
