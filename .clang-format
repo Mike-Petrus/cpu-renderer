@@ -6,4 +6,5 @@ TabWidth: 4
 BreakBeforeBraces: Attach
 NamespaceIndentation: All
 PointerAlignment: Left
+AccessModifierOffset: -2
 ColumnLimit: 0

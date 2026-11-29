@@ -18,7 +18,9 @@ All contributors should follow the rules defined below.
 
 # Formatting Rules
 
-* **Tabs for indentation**
+* **Tabs for indentation** 
+* (4-column width; access modifiers `public:` / `private:` use a 2-space indent via `.clang-format`)
+* Formatting is enforced by the root `.clang-format` file
 * Opening braces on the same line
 * One primary type per file
 * Keep lines readable (avoid excessive horizontal sprawl)
@@ -65,7 +67,7 @@ Prefix with `m_`
 
 ```cpp
 class Camera {
-private:
+  private:
 	Vec3 m_position;
 	Mat4 m_viewMatrix;
 };
