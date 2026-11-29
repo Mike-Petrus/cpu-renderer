@@ -1,10 +1,11 @@
-#include "math/color.h"
-#include "math/projection.h"
-#include "renderer/draw.h"
+#include "math/transform.h"
+#include "renderer/depthbuffer.h"
 #include "renderer/framebuffer.h"
+#include "renderer/rasterizer.h"
 #include "scene/camera.h"
+#include "scene/mesh.h"
 #include <SDL3/SDL.h>
-#include <array>
+#include <cmath>
 #include <iostream>
 #include <numbers>
 
@@ -17,7 +18,7 @@ constexpr int SCREEN_HEIGHT = 720;
 constexpr int TARGET_FPS = 100;
 constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
 
-void RenderTests(Framebuffer& framebuffer, float time);
+void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time);
 
 int main() {
 
@@ -56,7 +57,11 @@ int main() {
 		return -1;
 	}
 
+	// Allocate render targets and scene geometry once before the main loop
+	// to avoid per-frame heap allocations.
 	Framebuffer framebuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
+	Depthbuffer depthbuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
+	Mesh cube = CreateCube();
 
 	bool running = true;
 
@@ -74,14 +79,17 @@ int main() {
 			}
 		}
 
-		// Renderer Step 1: Clear the Framebuffer
+		// Step 1: Clear both render targets before drawing the new frame
+		// OpenGL-aligned NDC maps the far plane to +1.0f and the near plane to -1.0f,
+		// so clearing the depth buffer to 1.0f ensures any visible fragment passes the first depth test
 		framebuffer.Clear(0x1A1A2EFF);
+		depthbuffer.Clear(1.0f);
 
-		// Renderer Step 2: Render tests
+		// Step 2: Rasterize the 3D scene into the CPU color and depth buffers
 		float time = static_cast<float>(frameStart) * 0.001f;
-		RenderTests(framebuffer, time);
+		RenderPhase6Scene(framebuffer, depthbuffer, cube, time);
 
-		// Renderer Step 3: Upload CPU buffer to SDL texture
+		// Step 3: Upload the finished CPU framebuffer to the streaming SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * sizeof(uint32_t));
 
 		// Renderer Step 4: Present the texture to window
@@ -92,7 +100,6 @@ int main() {
 		// Frame Limiting
 		Uint64 frameEnd = SDL_GetTicks();
 		float frameTime = float(frameEnd - frameStart);
-
 		float remaining = TARGET_FRAME_TIME - frameTime;
 
 		if (remaining > 0.0f) {
@@ -109,179 +116,31 @@ int main() {
 }
 
 // --------------------------------------------------
-// Test 1: Gradient background
+// Phase 6 Scene: Solid Rasterized Cubes + Z-Buffer
+//
+// Renders two instances of the same canonical unit cube mesh
+// with an orbiting off-origin camera. The second cube orbits
+// closely enough to intersect and pass both in front of and
+// behind the center cube, verifying:
+// - Barycentric triangle fill (no cracks along shared face diagonals)
+// - Back-face culling (all 6 CCW faces stay intact from every angle)
+// - Z-buffer occlusion (visibility is resolved per pixel, not by draw order)
 // --------------------------------------------------
-void DrawGradientTest(Framebuffer& framebuffer) {
-	for (int y = 0; y < SCREEN_HEIGHT; y++) {
-		for (int x = 0; x < SCREEN_WIDTH; x++) {
-			uint8_t r = static_cast<uint8_t>(x % 256);
-			uint8_t g = static_cast<uint8_t>(y % 256);
-			uint8_t b = 128;
-
-			framebuffer.DrawPixel(x, y, RGBA(r, g, b, 255));
-		}
-	}
-}
-
-// --------------------------------------------------
-// Test 2: Random lines
-// --------------------------------------------------
-void DrawRandomLinesTest(Framebuffer& framebuffer, const std::vector<std::vector<int>>& lines) {
-	for (const auto& line : lines) {
-		gfx::DrawLine(framebuffer, line[0], line[1], line[2], line[3], RGBA(255, 255, 255, 255));
-	}
-}
-
-// --------------------------------------------------
-// Test 3: Static triangle
-// --------------------------------------------------
-void DrawStaticTriangleTest(Framebuffer& framebuffer) {
-	gfx::DrawTriangle(framebuffer,
-					  200, 100,
-					  400, 500,
-					  800, 200,
-					  RGBA(255, 255, 255, 255));
-}
-
-// --------------------------------------------------
-// Test 4: Rotating + Filled Triangle
-// --------------------------------------------------
-void DrawRotatingTriangleTest(Framebuffer& framebuffer, float time) {
-	int cx = SCREEN_WIDTH / 2;
-	int cy = SCREEN_HEIGHT / 2;
-	int size = 200;
-
-	int x0 = (int)(cx + std::cos(time) * size);
-	int y0 = (int)(cy + std::sin(time) * size);
-
-	int x1 = (int)(cx + std::cos(time + 2.094f) * size);
-	int y1 = (int)(cy + std::sin(time + 2.094f) * size);
-
-	int x2 = (int)(cx + std::cos(time + 4.188f) * size);
-	int y2 = (int)(cy + std::sin(time + 4.188f) * size);
-
-	// Outline
-	gfx::DrawTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(255, 255, 255, 255));
-
-	// Fill
-	gfx::FillTriangle(framebuffer, x0, y0, x1, y1, x2, y2, RGBA(0, 0, 255, 255));
-}
-
-// --------------------------------------------------
-// Test 5: Transform Pipeline (Rotation + Translation)
-// --------------------------------------------------
-void DrawTransformTriangleTest(Framebuffer& framebuffer, float time) {
+void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time) {
 	using namespace math;
 
-	// Define triangle in model space (centered at origin)
-	Vec3f v0 = {-50.0f, -50.0f, 0.0f};
-	Vec3f v1 = {50.0f, -50.0f, 0.0f};
-	Vec3f v2 = {0.0f, 50.0f, 0.0f};
-
-	// Build model transform
-	Mat4f model = mul(
-		Translate({SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.5f, 0.0f}),
-		RotateZ(time));
-
-	// Transform vertices
-	Vec4f tv0 = mul(model, ToVec4f(v0));
-	Vec4f tv1 = mul(model, ToVec4f(v1));
-	Vec4f tv2 = mul(model, ToVec4f(v2));
-
-	Vec3f p0 = ToVec3f(tv0);
-	Vec3f p1 = ToVec3f(tv1);
-	Vec3f p2 = ToVec3f(tv2);
-
-	// Draw outline
-	gfx::DrawTriangle(
-		framebuffer,
-		(int)p0.x, (int)p0.y,
-		(int)p1.x, (int)p1.y,
-		(int)p2.x, (int)p2.y,
-		RGBA(255, 255, 255, 255));
-
-	// Fill
-	gfx::FillTriangle(
-		framebuffer,
-		(int)p0.x, (int)p0.y,
-		(int)p1.x, (int)p1.y,
-		(int)p2.x, (int)p2.y,
-		RGBA(255, 100, 100, 255));
-}
-
-// --------------------------------------------------
-// Test 6: Projection Pipeline
-// --------------------------------------------------
-
-void DrawProjectedTriangleTest(Framebuffer& fb, float time) {
-	using namespace math;
-
-	// Define triangle in MODEL SPACE
-	Vec3f v0 = {-1.0f, -1.0f, 0.0f};
-	Vec3f v1 = {1.0f, -1.0f, 0.0f};
-	Vec3f v2 = {0.0f, 1.0f, 0.0f};
-
-	// Model transform (rotate + move forward)
-	Mat4f model = mul(
-		Translate({0, 0, -3}),
-		RotateY(time));
-
-	// Camera
-	Camera camera(
-		{0, 0, 0},
-		{0, 0, -1},
-		{0, 1, 0},
-		70.0f * PI / 180.0f,
-		(float)SCREEN_WIDTH / SCREEN_HEIGHT,
-		0.1f,
-		100.0f);
-
-	Mat4f view = camera.GetViewMatrix();
-	Mat4f proj = camera.GetPerspectiveMatrix();
-
-	// Transform vertices
-	Vec3f p0 = TransformToScreen(v0, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
-	Vec3f p1 = TransformToScreen(v1, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
-	Vec3f p2 = TransformToScreen(v2, model, view, proj, SCREEN_WIDTH, SCREEN_HEIGHT);
-
-	// Draw
-	gfx::DrawTriangle(fb,
-					  (int)p0.x, (int)p0.y,
-					  (int)p1.x, (int)p1.y,
-					  (int)p2.x, (int)p2.y,
-					  RGBA(255, 255, 255, 255));
-}
-
-// --------------------------------------------------
-// Test 7: Wireframe Cube (Full 3D Pipeline)
-// --------------------------------------------------
-void DrawWireframeCubeTest(Framebuffer& fb, float time) {
-	using namespace math;
-
-	// Cube vertices (Model Space)
-	constexpr std::array<Vec3f, 8> vertices = {{{-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1}, {-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1}}};
-
-	// Cube edges (index pairs)
-	const int edges[][2] = {
-		// back face
-		{0, 1}, {1, 2}, {2, 3}, {3, 0}, 
-		// front face
-		{4, 5}, {5, 6}, {6, 7}, {7, 4}, 
-		// connections
-		{0, 4}, {1, 5}, {2, 6}, {3, 7}
-	};
-
-	// Model transform
-	Mat4f model = mul(RotateY(time), RotateX(time * 0.5f));
-
-	// Off-origin orbiting camera looking at the origin
-	float radius = 5.0f;
-	Vec3f camPos = {std::sin(time * 0.5f) * radius, 2.0f, std::cos(time * 0.5f) * radius};
+	// Orbiting camera looking back at the world origin (exercises both rotation and translation in LookAt).
+	// Radius 4.5f keeps both cubes safely in front of the near plane (0.1f) throughout their motion.
+	float camRadius = 4.5f;
+	Vec3f camPos = {
+		std::sin(time * 0.4f) * camRadius,
+		1.5f,
+		std::cos(time * 0.4f) * camRadius};
 
 	Camera camera(
-		camPos,     // position
-		{0, 0, 0},  // target (world origin)
-		{0, 1, 0},  // up
+		camPos,
+		{0.0f, 0.0f, 0.0f},
+		{0.0f, 1.0f, 0.0f},
 		70.0f * PI / 180.0f,
 		static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT,
 		0.1f,
@@ -290,57 +149,21 @@ void DrawWireframeCubeTest(Framebuffer& fb, float time) {
 	Mat4f view = camera.GetViewMatrix();
 	Mat4f proj = camera.GetPerspectiveMatrix();
 
-	// Transform all vertices once
-	std::array<Vec3f, vertices.size()> projected;
+	// Cube 1: Spinning at the world origin.
+	// Column-major transforms compose right-to-left: Scale -> RotateX -> RotateY.
+	Mat4f centerModel = mul(RotateY(time), RotateX(time * 0.6f), Scale({1.2f, 1.2f, 1.2f}));
 
-	for (size_t i = 0; i < vertices.size(); i++) {
-		projected[i] = TransformToScreen(
-			vertices[i],
-			model,
-			view,
-			proj,
-			SCREEN_WIDTH,
-			SCREEN_HEIGHT);
-	}
+	// Cube 2: Smaller cube orbiting and slicing through Cube 1.
+	// Column-major transforms compose right-to-left: Scale -> Rotation -> Translate.
+	Vec3f orbitPos = {
+		std::cos(time * 1.3f) * 1.1f,
+		std::sin(time * 1.3f) * 0.35f,
+		std::sin(time * 1.3f) * 1.1f};
 
-	// Draw edges
-	for (const auto& edge : edges) {
-		const Vec3f& p0 = projected[edge[0]];
-		const Vec3f& p1 = projected[edge[1]];
+	Mat4f orbitRotation = mul(RotateZ(time * 1.4f), RotateY(-time * 0.9f));
+	Mat4f orbitModel = mul(Translate(orbitPos), orbitRotation, Scale({0.85f, 0.85f, 0.85f}));
 
-		gfx::DrawLine(
-			fb,
-			(int)p0.x, (int)p0.y,
-			(int)p1.x, (int)p1.y,
-			RGBA(255, 255, 255, 255));
-	}
-}
-
-void RenderTests(Framebuffer& framebuffer, float time) {
-	// ---------------------------------------
-	// Background (always on)
-	// ---------------------------------------
-	DrawGradientTest(framebuffer);
-
-	// ---------------------------------------
-	// Phase 3 Tests (Rasterization)
-	// ---------------------------------------
-	// DrawStaticTriangleTest(framebuffer);
-	// DrawRotatingTriangleTest(framebuffer, time);
-
-	// ---------------------------------------
-	// Phase 4 Test (Transforms)
-	// ---------------------------------------
-	// DrawTransformTriangleTest(framebuffer, time);
-
-	// ---------------------------------------
-	// Phase 5 Test (Projection)
-	// ---------------------------------------
-	// DrawProjectedTriangleTest(framebuffer, time);
-	DrawWireframeCubeTest(framebuffer, time);
-
-	// ---------------------------------------
-	// Optional Debug Tests
-	// ---------------------------------------
-	// DrawRandomLinesTest(framebuffer, lines);
+	// Reuse the single cube mesh for both draw calls; only the model matrix changes.
+	gfx::RenderMesh(fb, db, cube, centerModel, view, proj);
+	gfx::RenderMesh(fb, db, cube, orbitModel, view, proj);
 }
