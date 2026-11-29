@@ -100,7 +100,7 @@ void gfx::RenderMesh(
 		// Temporary near-plane guard (full frustum clipping is deferred)
 		// Since clip.w == -z_view, any vertex with w <= 0 lies at or behind the camera;
 		// skipping the triangle avoids divide-by-zero asserts and inverted projections
-		if (c0.w <= 0.0f || c1.w <= 0.0f || c2.w <= 0.0f) {
+		if (c0.w <= 1e-6f || c1.w <= 1e-6f || c2.w <= 1e-6f) {
 			continue;
 		}
 

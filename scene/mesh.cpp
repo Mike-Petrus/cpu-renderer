@@ -29,6 +29,5 @@ Mesh CreateCube() {
 		{0, 1, 4, magenta}, // Left (-X)
 		{4, 1, 5, magenta}};
         
-
 	return cube;
 }
