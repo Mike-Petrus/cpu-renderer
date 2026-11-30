@@ -20,6 +20,6 @@ Mesh CreateCube() {
 		{2, 7, 6},
 		{0, 1, 4}, // Left (-X)
 		{4, 1, 5}};
-        
+
 	return cube;
 }

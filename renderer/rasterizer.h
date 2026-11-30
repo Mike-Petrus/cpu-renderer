@@ -3,9 +3,9 @@
 #include "math/math_types.h"
 #include "renderer/depthbuffer.h"
 #include "renderer/framebuffer.h"
-#include "scene/mesh.h"
 #include "scene/light.h"
 #include "scene/material.h"
+#include "scene/mesh.h"
 #include <cstdint>
 
 namespace gfx {

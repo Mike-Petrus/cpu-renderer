@@ -1,7 +1,7 @@
 #include "renderer/rasterizer.h"
+#include "math/color.h"
 #include "math/math_utils.h"
 #include "math/projection.h"
-#include "math/color.h"
 #include <algorithm>
 #include <cmath>
 
@@ -13,29 +13,29 @@ float gfx::EdgeFunction(const math::Vec3f& a, const math::Vec3f& b, const math::
 }
 
 math::Vec3f gfx::ComputeBlinnPhong(
-		const math::Vec3f& worldPos,
-		const math::Vec3f& normal,
-		const math::Vec3f& cameraPos,
-		const Material& material,
-		const PointLight& light) {
-			math::Vec3f ambient = material.ambient * light.ambientIntensity;
+	const math::Vec3f& worldPos,
+	const math::Vec3f& normal,
+	const math::Vec3f& cameraPos,
+	const Material& material,
+	const PointLight& light) {
+	math::Vec3f ambient = material.ambient * light.ambientIntensity;
 
-			return ambient;
-		}
+	return ambient;
+}
 
 void gfx::DrawTriangle3D(
-		Framebuffer& fb,
-		Depthbuffer& db,
-		const math::Vec3f& v0,
-		const math::Vec3f& v1,
-		const math::Vec3f& v2,
-		const math::Vec3f& world0,
-		const math::Vec3f& world1,
-		const math::Vec3f& world2,
-		const math::Vec3f& normal,
-		const Material& material,
-		const PointLight& light,
-		const math::Vec3f& cameraPos) {
+	Framebuffer& fb,
+	Depthbuffer& db,
+	const math::Vec3f& v0,
+	const math::Vec3f& v1,
+	const math::Vec3f& v2,
+	const math::Vec3f& world0,
+	const math::Vec3f& world1,
+	const math::Vec3f& world2,
+	const math::Vec3f& normal,
+	const Material& material,
+	const PointLight& light,
+	const math::Vec3f& cameraPos) {
 
 	// Signed double-area of the full triangle
 	// With 3D CCW winding mapped to a Y-down screen, front-facing triangles produce ATotal > 0
@@ -101,15 +101,15 @@ void gfx::DrawTriangle3D(
 }
 
 void gfx::RenderMesh(
-		Framebuffer& fb,
-		Depthbuffer& db,
-		const Mesh& mesh,
-		const math::Mat4f& model,
-		const math::Mat4f& view,
-		const math::Mat4f& projection,
-		const math::Vec3f& cameraPos,
-		const Material& material,
-		const PointLight& light) {
+	Framebuffer& fb,
+	Depthbuffer& db,
+	const Mesh& mesh,
+	const math::Mat4f& model,
+	const math::Mat4f& view,
+	const math::Mat4f& projection,
+	const math::Vec3f& cameraPos,
+	const Material& material,
+	const PointLight& light) {
 	// Instead of going directily from Model Space to Clip Space
 	// Multiply Projection * View to use after finding world space
 	math::Mat4f VP = mul(projection, view);
