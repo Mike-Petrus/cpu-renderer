@@ -1,4 +1,7 @@
 #pragma once
+
+#include "math/math_types.h"
+#include <algorithm>
 #include <cstdint>
 
 // ------------------------------------------------------------
@@ -56,4 +59,12 @@
 // ------------------------------------------------------------
 inline uint32_t RGBA(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 	return (static_cast<uint32_t>(r) << 24) | (static_cast<uint32_t>(g) << 16) | (static_cast<uint32_t>(b) << 8) | static_cast<uint32_t>(a);
+}
+
+inline uint32_t Vec3ToRGBA(const math::Vec3f& color) {
+	uint8_t r = static_cast<uint8_t>(std::clamp(color.x, 0.0f, 1.0f) * 255.0f);
+	uint8_t g = static_cast<uint8_t>(std::clamp(color.y, 0.0f, 1.0f) * 255.0f);
+	uint8_t b = static_cast<uint8_t>(std::clamp(color.z, 0.0f, 1.0f) * 255.0f);
+
+	return RGBA(r, g, b, 255);
 }
