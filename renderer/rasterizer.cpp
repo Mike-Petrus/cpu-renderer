@@ -1,6 +1,7 @@
 #include "renderer/rasterizer.h"
 #include "math/math_utils.h"
 #include "math/projection.h"
+#include "math/color.h"
 #include <algorithm>
 #include <cmath>
 
@@ -11,13 +12,30 @@ float gfx::EdgeFunction(const math::Vec3f& a, const math::Vec3f& b, const math::
 	return (p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x);
 }
 
+math::Vec3f gfx::ComputeBlinnPhong(
+		const math::Vec3f& worldPos,
+		const math::Vec3f& normal,
+		const math::Vec3f& cameraPos,
+		const Material& material,
+		const PointLight& light) {
+			math::Vec3f ambient = material.ambient * light.ambientIntensity;
+
+			return ambient;
+		}
+
 void gfx::DrawTriangle3D(
-	Framebuffer& fb,
-	Depthbuffer& db,
-	const math::Vec3f& v0,
-	const math::Vec3f& v1,
-	const math::Vec3f& v2,
-	uint32_t color) {
+		Framebuffer& fb,
+		Depthbuffer& db,
+		const math::Vec3f& v0,
+		const math::Vec3f& v1,
+		const math::Vec3f& v2,
+		const math::Vec3f& world0,
+		const math::Vec3f& world1,
+		const math::Vec3f& world2,
+		const math::Vec3f& normal,
+		const Material& material,
+		const PointLight& light,
+		const math::Vec3f& cameraPos) {
 
 	// Signed double-area of the full triangle
 	// With 3D CCW winding mapped to a Y-down screen, front-facing triangles produce ATotal > 0
@@ -65,9 +83,17 @@ void gfx::DrawTriangle3D(
 				// Interpolate NDC depth across the triangle (linear in screen space for OpenGL perspective z)
 				float z = alpha * v0.z + beta * v1.z + gamma * v2.z;
 
+				// Multiply the 3 world vertices * barycentric weights to find pixel's World Position
+				math::Vec3f worldPos = (alpha * world0) + (beta * world1) + (gamma * world2);
+
+				// Use Blinn-Phong to get the pixels shaded RGB color
+				// Convert to uint_32 RGBA color
+				math::Vec3f color = ComputeBlinnPhong(worldPos, normal, cameraPos, material, light);
+				uint32_t packedColor = Vec3ToRGBA(color);
+
 				// Only draw the pixel if this fragment is closer than what is already in the depth buffer
 				if (db.TestAndSet(x, y, z)) {
-					fb.DrawPixel(x, y, color);
+					fb.DrawPixel(x, y, packedColor);
 				}
 			}
 		}
@@ -75,15 +101,18 @@ void gfx::DrawTriangle3D(
 }
 
 void gfx::RenderMesh(
-	Framebuffer& fb,
-	Depthbuffer& db,
-	const Mesh& mesh,
-	const math::Mat4f& model,
-	const math::Mat4f& view,
-	const math::Mat4f& projection) {
-	// Combine Model, View, and Projection once per mesh instead of per vertex
-	// Column-major transforms apply right-to-left: model first, then view, then projection
-	math::Mat4f MVP = mul(projection, view, model);
+		Framebuffer& fb,
+		Depthbuffer& db,
+		const Mesh& mesh,
+		const math::Mat4f& model,
+		const math::Mat4f& view,
+		const math::Mat4f& projection,
+		const math::Vec3f& cameraPos,
+		const Material& material,
+		const PointLight& light) {
+	// Instead of going directily from Model Space to Clip Space
+	// Multiply Projection * View to use after finding world space
+	math::Mat4f VP = mul(projection, view);
 
 	for (const Triangle& t : mesh.triangles) {
 		// Look up the triangle's three model-space vertices using its index triple
@@ -92,10 +121,28 @@ void gfx::RenderMesh(
 		const math::Vec3f& p2 = mesh.vertices[t.i2];
 
 		// Promote each 3D point to 4D homogeneous coordinates (w = 1.0f so translation applies)
-		// and transform directly from Model Space into Clip Space
-		math::Vec4f c0 = mul(MVP, math::Vec4f{p0.x, p0.y, p0.z, 1.0f});
-		math::Vec4f c1 = mul(MVP, math::Vec4f{p1.x, p1.y, p1.z, 1.0f});
-		math::Vec4f c2 = mul(MVP, math::Vec4f{p2.x, p2.y, p2.z, 1.0f});
+		// and transform directly from Model Space into World Space
+		math::Vec4f world0 = mul(model, math::Vec4f{p0.x, p0.y, p0.z, 1.0f});
+		math::Vec4f world1 = mul(model, math::Vec4f{p1.x, p1.y, p1.z, 1.0f});
+		math::Vec4f world2 = mul(model, math::Vec4f{p2.x, p2.y, p2.z, 1.0f});
+
+		// Extract the 3D world positions
+		math::Vec3f w0 = math::ToVec3f(world0);
+		math::Vec3f w1 = math::ToVec3f(world1);
+		math::Vec3f w2 = math::ToVec3f(world2);
+
+		// Compute the outward facing normal from 2 edges
+		// e1 = (w1 - w0), e2 = (w2 - w0)
+		math::Vec3f e1 = w1 - w0;
+		math::Vec3f e2 = w2 - w0;
+
+		// Use the cross product and normalize the vector
+		math::Vec3f normal = normalize(cross(e1, e2));
+
+		// Multiply World Space coordinates * VP to get Clip Space
+		math::Vec4f c0 = mul(VP, world0);
+		math::Vec4f c1 = mul(VP, world1);
+		math::Vec4f c2 = mul(VP, world2);
 
 		// Temporary near-plane guard (full frustum clipping is deferred)
 		// Since clip.w == -z_view, any vertex with w <= 0 lies at or behind the camera;
@@ -116,6 +163,6 @@ void gfx::RenderMesh(
 		math::Vec3f screen_2 = math::NDCToScreen(ndc_2, fb.Width(), fb.Height());
 
 		// Rasterize the projected triangle with back-face culling and depth testing
-		gfx::DrawTriangle3D(fb, db, screen_0, screen_1, screen_2, t.color);
+		gfx::DrawTriangle3D(fb, db, screen_0, screen_1, screen_2, math::ToVec3f(world0), math::ToVec3f(world1), math::ToVec3f(world2), normal, material, light, cameraPos);
 	}
 }

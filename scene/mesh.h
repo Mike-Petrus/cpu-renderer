@@ -8,8 +8,6 @@ struct Triangle {
 	int i0;
 	int i1;
 	int i2;
-
-	uint32_t color;
 };
 
 struct Mesh {

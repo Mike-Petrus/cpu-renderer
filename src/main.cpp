@@ -151,9 +151,12 @@ void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float
 	Mat4f view = camera.GetViewMatrix();
 	Mat4f proj = camera.GetPerspectiveMatrix();
 
+	PointLight light = {Vec3f{2.5f, 3.0f, 3.0f}, Vec3f{0.0f, 0.0f, 0.0f}, Vec3f{0.15f, 0.15f, 0.15f}};
+
 	// Cube 1: Spinning at the world origin.
 	// Column-major transforms compose right-to-left: Scale -> RotateX -> RotateY.
 	Mat4f centerModel = mul(RotateY(time), RotateX(time * 0.6f), Scale({1.2f, 1.2f, 1.2f}));
+	Material centerMaterial = {Vec3f{0.8f, 0.2f, 0.2f}, Vec3f{0.0f, 0.0f, 0.0f}, Vec3f{0.0f, 0.0f, 0.0f}, 0.0f};
 
 	// Cube 2: Smaller cube orbiting and slicing through Cube 1.
 	// Column-major transforms compose right-to-left: Scale -> Rotation -> Translate.
@@ -164,8 +167,9 @@ void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float
 
 	Mat4f orbitRotation = mul(RotateZ(time * 1.4f), RotateY(-time * 0.9f));
 	Mat4f orbitModel = mul(Translate(orbitPos), orbitRotation, Scale({0.85f, 0.85f, 0.85f}));
+	Material orbitMaterial = {Vec3f{0.2f, 0.7f, 0.7f}, Vec3f{0.0f, 0.0f, 0.0f}, Vec3f{0.0f, 0.0f, 0.0f}, 0.0f};
 
 	// Reuse the single cube mesh for both draw calls; only the model matrix changes.
-	gfx::RenderMesh(fb, db, cube, centerModel, view, proj);
-	gfx::RenderMesh(fb, db, cube, orbitModel, view, proj);
+	gfx::RenderMesh(fb, db, cube, centerModel, view, proj, camPos, centerMaterial, light);
+	gfx::RenderMesh(fb, db, cube, orbitModel, view, proj, camPos, orbitMaterial, light);
 }
