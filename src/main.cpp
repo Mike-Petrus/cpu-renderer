@@ -20,7 +20,7 @@ constexpr int BYTES_PER_PIXEL = static_cast<int>(sizeof(uint32_t));
 constexpr int TARGET_FPS = 100;
 constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
 
-void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time);
+void RenderPhase7Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time);
 
 int main() {
 
@@ -89,7 +89,7 @@ int main() {
 
 		// Step 2: Rasterize the 3D scene into the CPU color and depth buffers
 		float time = static_cast<float>(frameStart) * 0.001f;
-		RenderPhase6Scene(framebuffer, depthbuffer, cube, time);
+		RenderPhase7Scene(framebuffer, depthbuffer, cube, time);
 
 		// Step 3: Upload the finished CPU framebuffer to the streaming SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * BYTES_PER_PIXEL);
@@ -118,17 +118,19 @@ int main() {
 }
 
 // --------------------------------------------------
-// Phase 6 Scene: Solid Rasterized Cubes + Z-Buffer
+// Phase 7 Scene: Per-Pixel Blinn-Phong Lighting
 //
-// Renders two instances of the same canonical unit cube mesh
-// with an orbiting off-origin camera. The second cube orbits
-// closely enough to intersect and pass both in front of and
-// behind the center cube, verifying:
-// - Barycentric triangle fill (no cracks along shared face diagonals)
-// - Back-face culling (all 6 CCW faces stay intact from every angle)
-// - Z-buffer occlusion (visibility is resolved per pixel, not by draw order)
+// Renders two instances of the canonical unit cube mesh with
+// distinct Material properties (glossy red at the origin, softer
+// matte teal orbiting and intersecting it), lit by a single
+// World-Space PointLight, verifying:
+// - Outward surface normals derived from CCW triangle edges in World Space
+// - Per-pixel Blinn-Phong shading (ambient, Lambert diffuse with 1/r^2 falloff,
+//   and Blinn-Phong specular highlights)
+// - Decoupled geometry and surface appearance (one shared Mesh, two Materials)
+// - Early depth rejection (lighting only runs on fragments passing the Z-buffer)
 // --------------------------------------------------
-void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time) {
+void RenderPhase7Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time) {
 	using namespace math;
 
 	// Orbiting camera looking back at the world origin (exercises both rotation and translation in LookAt).
@@ -151,12 +153,12 @@ void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float
 	Mat4f view = camera.GetViewMatrix();
 	Mat4f proj = camera.GetPerspectiveMatrix();
 
-	PointLight light = {Vec3f{2.5f, 3.0f, 3.0f}, Vec3f{0.0f, 0.0f, 0.0f}, Vec3f{0.15f, 0.15f, 0.15f}};
+	PointLight light = {Vec3f{2.5f, 3.0f, 3.0f}, Vec3f{18.0f, 18.0f, 18.0f}, Vec3f{0.15f, 0.15f, 0.15f}};
 
 	// Cube 1: Spinning at the world origin.
 	// Column-major transforms compose right-to-left: Scale -> RotateX -> RotateY.
 	Mat4f centerModel = mul(RotateY(time), RotateX(time * 0.6f), Scale({1.2f, 1.2f, 1.2f}));
-	Material centerMaterial = {Vec3f{0.8f, 0.2f, 0.2f}, Vec3f{0.0f, 0.0f, 0.0f}, Vec3f{0.0f, 0.0f, 0.0f}, 0.0f};
+	Material centerMaterial = {Vec3f{0.8f, 0.2f, 0.2f}, Vec3f{0.8f, 0.2f, 0.2f}, Vec3f{1.0f, 1.0f, 1.0f}, 32.0f};
 
 	// Cube 2: Smaller cube orbiting and slicing through Cube 1.
 	// Column-major transforms compose right-to-left: Scale -> Rotation -> Translate.
@@ -167,7 +169,7 @@ void RenderPhase6Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float
 
 	Mat4f orbitRotation = mul(RotateZ(time * 1.4f), RotateY(-time * 0.9f));
 	Mat4f orbitModel = mul(Translate(orbitPos), orbitRotation, Scale({0.85f, 0.85f, 0.85f}));
-	Material orbitMaterial = {Vec3f{0.2f, 0.7f, 0.7f}, Vec3f{0.0f, 0.0f, 0.0f}, Vec3f{0.0f, 0.0f, 0.0f}, 0.0f};
+	Material orbitMaterial = {Vec3f{0.2f, 0.7f, 0.7f}, Vec3f{0.2f, 0.7f, 0.7f}, Vec3f{0.3f, 0.3f, 0.3f}, 8.0f};
 
 	// Reuse the single cube mesh for both draw calls; only the model matrix changes.
 	gfx::RenderMesh(fb, db, cube, centerModel, view, proj, camPos, centerMaterial, light);

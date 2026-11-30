@@ -6,7 +6,6 @@
 #include "scene/light.h"
 #include "scene/material.h"
 #include "scene/mesh.h"
-#include <cstdint>
 
 namespace gfx {
 	float EdgeFunction(const math::Vec3f& a, const math::Vec3f& b, const math::Vec3f& p);

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "math/math_types.h"
-#include <cstdint>
 #include <vector>
 
 struct Triangle {

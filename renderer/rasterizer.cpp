@@ -18,9 +18,39 @@ math::Vec3f gfx::ComputeBlinnPhong(
 	const math::Vec3f& cameraPos,
 	const Material& material,
 	const PointLight& light) {
+
+	math::Vec3f toLight = light.position - worldPos; // Vector from pixel's worldPos toward light source
+	float r = math::Length(toLight);				 // Radius/Distance from Light: r = || P_light - P_pixel ||
+
+	// Ambient Lighting: La = Ka (ambient color) * Ia (ambient intensity)
 	math::Vec3f ambient = material.ambient * light.ambientIntensity;
 
-	return ambient;
+	// Guard against light and mesh passing through the same point
+	if (r <= 1e-6f) {
+		return ambient;
+	}
+
+	math::Vec3f l = toLight / r;  // Light Direction: l = normalized vector towards light source
+	float nDotl = dot(normal, l); // n dot l: used for Diffuse and Specular lighting
+
+	math::Vec3f result = ambient;
+
+	if (nDotl > 0.0f) {
+		math::Vec3f Ir2 = (light.intensity / (r * r));	 // I / r^2 : Inv-Sqr light falloff used for Diffuse and Specular lighting
+		math::Vec3f V = normalize(cameraPos - worldPos); // V: the view vector / unit vector from P_pixel to camera
+		math::Vec3f H = normalize(l + V);				 // H: halfway vector bisecting l and V
+		float nDotH = dot(normal, H);					 // n dot H: measures how closely surface aligns to reflect light into camera
+
+		// Diffuse Lighting: Ld = Kd (diffuse color) * (I / r^2) * max(0, n . l)
+		math::Vec3f diffuse = material.diffuse * Ir2 * std::max(0.0f, nDotl);
+
+		// Specular Lighting: Ls = Ks (specular color) * (I / r^2) * max(0, n . H)^p
+		math::Vec3f specular = material.specular * Ir2 * std::pow(std::max(0.0f, nDotH), material.shininess);
+
+		result += diffuse + specular;
+	}
+
+	return result;
 }
 
 void gfx::DrawTriangle3D(
@@ -83,16 +113,16 @@ void gfx::DrawTriangle3D(
 				// Interpolate NDC depth across the triangle (linear in screen space for OpenGL perspective z)
 				float z = alpha * v0.z + beta * v1.z + gamma * v2.z;
 
-				// Multiply the 3 world vertices * barycentric weights to find pixel's World Position
-				math::Vec3f worldPos = (alpha * world0) + (beta * world1) + (gamma * world2);
-
-				// Use Blinn-Phong to get the pixels shaded RGB color
-				// Convert to uint_32 RGBA color
-				math::Vec3f color = ComputeBlinnPhong(worldPos, normal, cameraPos, material, light);
-				uint32_t packedColor = Vec3ToRGBA(color);
-
 				// Only draw the pixel if this fragment is closer than what is already in the depth buffer
 				if (db.TestAndSet(x, y, z)) {
+					// Multiply the 3 world vertices * barycentric weights to find pixel's World Position
+					math::Vec3f worldPos = (alpha * world0) + (beta * world1) + (gamma * world2);
+
+					// Use Blinn-Phong to get the pixels shaded RGB color
+					// Convert to uint32_t RGBA color
+					math::Vec3f color = ComputeBlinnPhong(worldPos, normal, cameraPos, material, light);
+					uint32_t packedColor = Vec3ToRGBA(color);
+
 					fb.DrawPixel(x, y, packedColor);
 				}
 			}
@@ -110,7 +140,7 @@ void gfx::RenderMesh(
 	const math::Vec3f& cameraPos,
 	const Material& material,
 	const PointLight& light) {
-	// Instead of going directily from Model Space to Clip Space
+	// Instead of going directly from Model Space to Clip Space
 	// Multiply Projection * View to use after finding world space
 	math::Mat4f VP = mul(projection, view);
 
@@ -163,6 +193,6 @@ void gfx::RenderMesh(
 		math::Vec3f screen_2 = math::NDCToScreen(ndc_2, fb.Width(), fb.Height());
 
 		// Rasterize the projected triangle with back-face culling and depth testing
-		gfx::DrawTriangle3D(fb, db, screen_0, screen_1, screen_2, math::ToVec3f(world0), math::ToVec3f(world1), math::ToVec3f(world2), normal, material, light, cameraPos);
+		gfx::DrawTriangle3D(fb, db, screen_0, screen_1, screen_2, w0, w1, w2, normal, material, light, cameraPos);
 	}
 }
