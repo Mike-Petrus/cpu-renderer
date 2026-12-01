@@ -20,7 +20,13 @@ constexpr int BYTES_PER_PIXEL = static_cast<int>(sizeof(uint32_t));
 constexpr int TARGET_FPS = 100;
 constexpr float TARGET_FRAME_TIME = 1000.0f / TARGET_FPS;
 
-void RenderPhase7Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time);
+// Camera constraints
+constexpr float ORBIT_SENSITIVITY = 0.005f; // Radians per pixel dragged
+constexpr float PAN_SENSITIVITY = 0.005f;	// World units per pixel dragged
+constexpr float ZOOM_SENSITIVITY = 0.5f;	// World units per scroll tick
+constexpr float KEY_PAN_SPEED = 3.0f;		// World units/sec for WASD
+
+void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, float time);
 
 int main() {
 
@@ -65,10 +71,25 @@ int main() {
 	Depthbuffer depthbuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
 	Mesh cube = CreateCube();
 
+	math::Vec3f camPos = {0.0f, 1.8f, 5.5f};
+
+	Camera camera(
+		camPos,
+		{0.0f, 0.0f, 0.0f},
+		{0.0f, 1.0f, 0.0f},
+		70.0f * PI / 180.0f,
+		static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT,
+		0.1f,
+		100.0f);
+
 	bool running = true;
+
+	Uint64 lastFrameTime = SDL_GetTicks();
 
 	while (running) {
 		Uint64 frameStart = SDL_GetTicks();
+		float deltaTime = static_cast<float>(frameStart - lastFrameTime) * 0.001f;
+		lastFrameTime = frameStart;
 
 		SDL_Event event;
 
@@ -78,7 +99,56 @@ int main() {
 			case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 				running = false;
 				break;
+
+			case SDL_EVENT_KEY_DOWN:
+				switch (event.key.key) {
+				case SDLK_R:
+					camera.Reset();
+					break;
+				case SDLK_ESCAPE:
+					running = false;
+					break;
+				}
+				break;
+
+			case SDL_EVENT_MOUSE_MOTION:
+				if (event.motion.state & SDL_BUTTON_LMASK) {
+					// Mouse 1 drag: pan camera parallel to the screen plane
+					camera.Pan(-event.motion.xrel * PAN_SENSITIVITY, event.motion.yrel * PAN_SENSITIVITY);
+				}
+				if (event.motion.state & SDL_BUTTON_RMASK) {
+					// Mouse 2 drag: orbit camera around m_target
+					camera.Orbit(-event.motion.xrel * ORBIT_SENSITIVITY, event.motion.yrel * ORBIT_SENSITIVITY);
+				}
+				break;
+
+			case SDL_EVENT_MOUSE_WHEEL:
+				// Scroll up (positive y) zooms closer by reducing m_distance
+				camera.Zoom(-event.wheel.y * ZOOM_SENSITIVITY);
+				break;
 			}
+		}
+
+		// Poll continuously held WASD keys once per frame (scaled by deltaTime for FPS-independent speed)
+		const bool* keys = SDL_GetKeyboardState(nullptr);
+		float panRight = 0.0f;
+		float panUp = 0.0f;
+
+		if (keys[SDL_SCANCODE_W]) {
+			panUp += KEY_PAN_SPEED * deltaTime;
+		}
+		if (keys[SDL_SCANCODE_S]) {
+			panUp -= KEY_PAN_SPEED * deltaTime;
+		}
+		if (keys[SDL_SCANCODE_D]) {
+			panRight += KEY_PAN_SPEED * deltaTime;
+		}
+		if (keys[SDL_SCANCODE_A]) {
+			panRight -= KEY_PAN_SPEED * deltaTime;
+		}
+
+		if (panRight != 0.0f || panUp != 0.0f) {
+			camera.Pan(panRight, panUp);
 		}
 
 		// Step 1: Clear both render targets before drawing the new frame
@@ -89,7 +159,7 @@ int main() {
 
 		// Step 2: Rasterize the 3D scene into the CPU color and depth buffers
 		float time = static_cast<float>(frameStart) * 0.001f;
-		RenderPhase7Scene(framebuffer, depthbuffer, cube, time);
+		RenderPhase8Scene(framebuffer, depthbuffer, camera, cube, time);
 
 		// Step 3: Upload the finished CPU framebuffer to the streaming SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * BYTES_PER_PIXEL);
@@ -118,60 +188,77 @@ int main() {
 }
 
 // --------------------------------------------------
-// Phase 7 Scene: Per-Pixel Blinn-Phong Lighting
+// Phase 8 Scene: Multi-Material Showcase & Interactive Camera (Milestone 1)
 //
-// Renders two instances of the canonical unit cube mesh with
-// distinct Material properties (glossy red at the origin, softer
-// matte teal orbiting and intersecting it), lit by a single
-// World-Space PointLight, verifying:
-// - Outward surface normals derived from CCW triangle edges in World Space
-// - Per-pixel Blinn-Phong shading (ambient, Lambert diffuse with 1/r^2 falloff,
-//   and Blinn-Phong specular highlights)
-// - Decoupled geometry and surface appearance (one shared Mesh, two Materials)
-// - Early depth rejection (lighting only runs on fragments passing the Z-buffer)
+// Renders four independently animated instances of the canonical unit cube
+// mesh with distinct Blinn-Phong Material presets (glossy red, matte teal,
+// polished yellow, and satin blue), lit by a single World-Space PointLight
+// and inspected via an interactive spherical orbit camera:
+// - Mouse 2 drag: Orbit around target
+// - Mouse 1 drag / WASD: Pan parallel to screen plane
+// - Scroll wheel: Zoom in/out
+// - R: Reset camera to default view
 // --------------------------------------------------
-void RenderPhase7Scene(Framebuffer& fb, Depthbuffer& db, const Mesh& cube, float time) {
+void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, float time) {
 	using namespace math;
-
-	// Orbiting camera looking back at the world origin (exercises both rotation and translation in LookAt).
-	// Radius 4.5f keeps both cubes safely in front of the near plane (0.1f) throughout their motion.
-	float camRadius = 4.5f;
-	Vec3f camPos = {
-		std::sin(time * 0.4f) * camRadius,
-		1.5f,
-		std::cos(time * 0.4f) * camRadius};
-
-	Camera camera(
-		camPos,
-		{0.0f, 0.0f, 0.0f},
-		{0.0f, 1.0f, 0.0f},
-		70.0f * PI / 180.0f,
-		static_cast<float>(SCREEN_WIDTH) / SCREEN_HEIGHT,
-		0.1f,
-		100.0f);
 
 	Mat4f view = camera.GetViewMatrix();
 	Mat4f proj = camera.GetPerspectiveMatrix();
+	const Vec3f& camPos = camera.GetPosition();
 
-	PointLight light = {Vec3f{2.5f, 3.0f, 3.0f}, Vec3f{18.0f, 18.0f, 18.0f}, Vec3f{0.15f, 0.15f, 0.15f}};
+	// Elevated point light centered slightly right of origin for balanced 1/r^2 falloff across all 4 cubes
+	PointLight light = {
+		Vec3f{0.5f, 4.0f, 3.5f},
+		Vec3f{25.0f, 25.0f, 25.0f},
+		Vec3f{0.15f, 0.15f, 0.15f}};
 
-	// Cube 1: Spinning at the world origin.
-	// Column-major transforms compose right-to-left: Scale -> RotateX -> RotateY.
-	Mat4f centerModel = mul(RotateY(time), RotateX(time * 0.6f), Scale({1.2f, 1.2f, 1.2f}));
-	Material centerMaterial = {Vec3f{0.8f, 0.2f, 0.2f}, Vec3f{0.8f, 0.2f, 0.2f}, Vec3f{1.0f, 1.0f, 1.0f}, 32.0f};
+	// Cube 1 (Center): Glossy red plastic spinning steadily at the world origin (default position doesn't need to be set)
+	// Column-major transforms compose right-to-left: Scale -> RotateX -> RotateY
+	Mat4f redModel = mul(RotateY(time * 0.9f), RotateX(time * 0.55f), Scale({1.2f, 1.2f, 1.2f}));
+	Material redMaterial = {
+		Vec3f{0.8f, 0.18f, 0.2f},
+		Vec3f{0.8f, 0.18f, 0.2f},
+		Vec3f{1.0f, 1.0f, 1.0f},
+		64.0f};
 
-	// Cube 2: Smaller cube orbiting and slicing through Cube 1.
-	// Column-major transforms compose right-to-left: Scale -> Rotation -> Translate.
-	Vec3f orbitPos = {
-		std::cos(time * 1.3f) * 1.1f,
-		std::sin(time * 1.3f) * 0.35f,
-		std::sin(time * 1.3f) * 1.1f};
+	// Cube 2 (Orbiting): Matte teal cube orbiting and intersecting the center cube
+	// to continuously demonstrate per-pixel Z-buffer occlusion
+	Vec3f tealPos = {
+		std::cos(time * 1.2f) * 1.15f,
+		std::sin(time * 1.2f) * 0.4f,
+		std::sin(time * 1.2f) * 1.15f};
+	Mat4f tealRot = mul(RotateZ(time * 1.3f), RotateY(-time * 0.85f));
+	Mat4f tealModel = mul(Translate(tealPos), tealRot, Scale({0.8f, 0.8f, 0.8f}));
+	Material tealMaterial = {
+		Vec3f{0.18f, 0.68f, 0.68f},
+		Vec3f{0.18f, 0.68f, 0.68f},
+		Vec3f{0.15f, 0.15f, 0.15f},
+		6.0f};
 
-	Mat4f orbitRotation = mul(RotateZ(time * 1.4f), RotateY(-time * 0.9f));
-	Mat4f orbitModel = mul(Translate(orbitPos), orbitRotation, Scale({0.85f, 0.85f, 0.85f}));
-	Material orbitMaterial = {Vec3f{0.2f, 0.7f, 0.7f}, Vec3f{0.2f, 0.7f, 0.7f}, Vec3f{0.3f, 0.3f, 0.3f}, 8.0f};
+	// Cube 3 (Left): Polished yellow with a tinted metallic specular highlight
+	// and a slight vertical bob
+	Vec3f yellowPos = {-2.25f, 0.35f + std::sin(time * 1.1f) * 0.25f, -0.4f};
+	Mat4f yellowRot = mul(RotateY(-time * 0.75f), RotateZ(time * 0.5f));
+	Mat4f yellowModel = mul(Translate(yellowPos), yellowRot, Scale({0.95f, 0.95f, 0.95f}));
+	Material yellowMaterial = {
+		Vec3f{0.85f, 0.65f, 0.15f},
+		Vec3f{0.85f, 0.65f, 0.15f},
+		Vec3f{1.0f, 0.85f, 0.4f},
+		96.0f};
 
-	// Reuse the single cube mesh for both draw calls; only the model matrix changes.
-	gfx::RenderMesh(fb, db, cube, centerModel, view, proj, camPos, centerMaterial, light);
-	gfx::RenderMesh(fb, db, cube, orbitModel, view, proj, camPos, orbitMaterial, light);
+	// Cube 4 (Right): Blue cube with a broader, softer highlight
+	Vec3f bluePos = {2.25f, -0.3f + std::cos(time * 0.95f) * 0.25f, 0.5f};
+	Mat4f blueRot = mul(RotateX(time * 0.8f), RotateY(time * 0.65f));
+	Mat4f blueModel = mul(Translate(bluePos), blueRot, Scale({0.95f, 0.95f, 0.95f}));
+	Material blueMaterial = {
+		Vec3f{0.2f, 0.38f, 0.85f},
+		Vec3f{0.2f, 0.38f, 0.85f},
+		Vec3f{0.6f, 0.75f, 1.0f},
+		16.0f};
+
+	// Reuse the single canonical cube mesh across all four draw calls
+	gfx::RenderMesh(fb, db, cube, redModel, view, proj, camPos, redMaterial, light);
+	gfx::RenderMesh(fb, db, cube, tealModel, view, proj, camPos, tealMaterial, light);
+	gfx::RenderMesh(fb, db, cube, yellowModel, view, proj, camPos, yellowMaterial, light);
+	gfx::RenderMesh(fb, db, cube, blueModel, view, proj, camPos, blueMaterial, light);
 }

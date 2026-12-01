@@ -14,7 +14,7 @@ class Camera {
 		float farPlane);
 
 	math::Mat4f GetViewMatrix() const;		  // Returns camera's view matrix
-	math::Mat4f GetPerspectiveMatrix() const; // Returns cameras perspective matrix
+	math::Mat4f GetPerspectiveMatrix() const; // Returns camera's perspective matrix
 	const math::Vec3f& GetPosition() const;
 
 	void Orbit(float deltaYaw, float deltaPitch);
@@ -40,7 +40,7 @@ class Camera {
 	float m_pitch;
 	float m_distance;
 
-	// Saved initia state for Reset()
+	// Saved initial state for Reset()
 	math::Vec3f m_defaultTarget;
 	float m_defaultYaw;
 	float m_defaultPitch;

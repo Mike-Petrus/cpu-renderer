@@ -40,8 +40,7 @@ Camera::Camera(
 		m_distance = 1.0f;
 		m_yaw = 0.0f;
 		m_pitch = 0.0f;
-	} 
-	else {
+	} else {
 		// Clamp y / distance to [-1, 1] so floating-point rounding never feeds NaN into std::asin
 		m_pitch = std::asin(std::clamp(offset.y / m_distance, -1.0f, 1.0f));
 
