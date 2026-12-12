@@ -119,7 +119,7 @@ void gfx::DrawTriangle3D(
 				if (db.TestAndSet(x, y, z)) {
 					// Multiply the 3 world vertices * barycentric weights to find pixel's World Position
 					math::Vec3f worldPos = (alpha * world0) + (beta * world1) + (gamma * world2);
-					math::Vec3f normal = normalize( (alpha * normal0) + (beta * normal1) + (gamma * normal2) );
+					math::Vec3f normal = normalize((alpha * normal0) + (beta * normal1) + (gamma * normal2));
 
 					// Use Blinn-Phong to get the pixels shaded RGB color
 					// Convert to uint32_t RGBA color
@@ -148,7 +148,7 @@ void gfx::RenderMesh(
 	math::Mat4f VP = mul(projection, view);
 
 	// Precompute a normal matrix
-	// inverse transpose keeps normals perpendicular even during non-unform scaling
+	// inverse transpose keeps normals perpendicular even during non-uniform scaling
 	math::Mat4f normalMatrix = transpose(inverse(model));
 
 	for (const Triangle& t : mesh.triangles) {
@@ -174,10 +174,11 @@ void gfx::RenderMesh(
 		math::Vec3f w2 = math::ToVec3f(world2);
 
 		// Normals are already given by OBJ file
-		// But they must be tranform from Model Space to World Space without shifting
-		math::Vec3f n0 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v0.normal.x, v0.normal.y, v0.normal.z, 1.0f})));
-		math::Vec3f n1 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v1.normal.x, v1.normal.y, v1.normal.z, 1.0f})));
-		math::Vec3f n2 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v2.normal.x, v2.normal.y, v2.normal.z, 1.0f})));
+		// But they must be transformed from Model Space to World Space without shifting
+		// Use w = 0.0f for normals. Normals are directions not positions
+		math::Vec3f n0 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v0.normal.x, v0.normal.y, v0.normal.z, 0.0f})));
+		math::Vec3f n1 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v1.normal.x, v1.normal.y, v1.normal.z, 0.0f})));
+		math::Vec3f n2 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v2.normal.x, v2.normal.y, v2.normal.z, 0.0f})));
 
 		// Multiply World Space coordinates * VP to get Clip Space
 		math::Vec4f c0 = mul(VP, world0);

@@ -36,3 +36,11 @@ if(WIN32)
 		VERBATIM
 	)
 endif()
+
+# Copies assets/ next to the compiled executable so relative asset paths work everywhere
+add_custom_command(TARGET cpu_renderer POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_directory
+	${CMAKE_SOURCE_DIR}/assets
+	$<TARGET_FILE_DIR:cpu_renderer>/assets
+	VERBATIM
+)

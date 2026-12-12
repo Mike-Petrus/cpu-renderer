@@ -5,35 +5,37 @@
 #include <string>
 #include <vector>
 
-// Holds the 0-based indices parsed from a single face corner token (e.g., "12/4/7")
-// A value of -1 means that attribute was omitted in the .obj file
-struct FaceCorner {
-	int posIndex = -1;
-	int uvIndex = -1;
-	int normalIndex = -1;
-};
+namespace {
+	// Holds the 0-based indices parsed from a single face corner token (e.g., "12/4/7")
+	// A value of -1 means that attribute was omitted in the .obj file
+	struct FaceCorner {
+		int posIndex = -1;
+		int uvIndex = -1;
+		int normalIndex = -1;
+	};
 
-// Splits one face corner token ("v", "v/vt", "v//vn", or "v/vt/vn") on '/'
-// and converts each present 1-based .obj index into a 0-based C++ vector index
-FaceCorner ParseFaceToken(const std::string& token) {
-	FaceCorner corner;
-	std::istringstream ss(token);
-	std::string part;
+	// Splits one face corner token ("v", "v/vt", "v//vn", or "v/vt/vn") on '/'
+	// and converts each present 1-based .obj index into a 0-based C++ vector index
+	FaceCorner ParseFaceToken(const std::string& token) {
+		FaceCorner corner;
+		std::istringstream ss(token);
+		std::string part;
 
-	// Pull up to three '/' separated chunks: position / uv / normal
-	// If a chunk is missing (ex. "5//8"), !part.empty() skips it and leaves that index as -1;
-	if (std::getline(ss, part, '/') && !part.empty()) {
-		corner.posIndex = std::stoi(part) - 1;
-	}
-	if (std::getline(ss, part, '/') && !part.empty()) {
-		corner.uvIndex = std::stoi(part) - 1;
-	}
-	if (std::getline(ss, part, '/') && !part.empty()) {
-		corner.normalIndex = std::stoi(part) - 1;
-	}
+		// Pull up to three '/' separated chunks: position / uv / normal
+		// If a chunk is missing (ex. "5//8"), !part.empty() skips it and leaves that index as -1;
+		if (std::getline(ss, part, '/') && !part.empty()) {
+			corner.posIndex = std::stoi(part) - 1;
+		}
+		if (std::getline(ss, part, '/') && !part.empty()) {
+			corner.uvIndex = std::stoi(part) - 1;
+		}
+		if (std::getline(ss, part, '/') && !part.empty()) {
+			corner.normalIndex = std::stoi(part) - 1;
+		}
 
-	return corner;
-}
+		return corner;
+	}
+} // namespace loader
 
 std::optional<Mesh> LoadMesh(const std::string& filepath) {
 	// Open the .obj file for reading; return std::nullopt if the path is invalid or missing
@@ -109,9 +111,9 @@ std::optional<Mesh> LoadMesh(const std::string& filepath) {
 				math::Vec3f normal{0.0f, 0.0f, 0.0f};
 				if (corner.normalIndex >= 0 && corner.normalIndex < static_cast<int>(normals.size())) {
 					normal = normals[corner.normalIndex];
-				} else
+				} else {
 					faceHasNormals = false;
-
+				}
 				// Assemble the unified Vertex, append it to mesh.vertices, and record its slot for this face
 				int vertexIndex = static_cast<int>(mesh.vertices.size());
 				mesh.vertices.push_back(Vertex{positions[corner.posIndex], normal, uv});
