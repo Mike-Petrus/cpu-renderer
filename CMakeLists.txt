@@ -14,6 +14,7 @@ add_executable(cpu_renderer
 	scene/camera.cpp
 	scene/mesh.cpp
 	renderer/rasterizer.cpp
+	scene/obj_loader.cpp
 )
 
 target_link_libraries(cpu_renderer PRIVATE SDL3::SDL3)
