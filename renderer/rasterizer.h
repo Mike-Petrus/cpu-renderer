@@ -26,7 +26,9 @@ namespace gfx {
 		const math::Vec3f& world0,
 		const math::Vec3f& world1,
 		const math::Vec3f& world2,
-		const math::Vec3f& normal,
+		const math::Vec3f& normal0,
+		const math::Vec3f& normal1,
+		const math::Vec3f& normal2,
 		const Material& material,
 		const PointLight& light,
 		const math::Vec3f& cameraPos);

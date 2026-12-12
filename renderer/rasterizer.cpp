@@ -62,7 +62,9 @@ void gfx::DrawTriangle3D(
 	const math::Vec3f& world0,
 	const math::Vec3f& world1,
 	const math::Vec3f& world2,
-	const math::Vec3f& normal,
+	const math::Vec3f& normal0,
+	const math::Vec3f& normal1,
+	const math::Vec3f& normal2,
 	const Material& material,
 	const PointLight& light,
 	const math::Vec3f& cameraPos) {
@@ -117,6 +119,7 @@ void gfx::DrawTriangle3D(
 				if (db.TestAndSet(x, y, z)) {
 					// Multiply the 3 world vertices * barycentric weights to find pixel's World Position
 					math::Vec3f worldPos = (alpha * world0) + (beta * world1) + (gamma * world2);
+					math::Vec3f normal = normalize((alpha * normal0) + (beta * normal1) + (gamma * normal2));
 
 					// Use Blinn-Phong to get the pixels shaded RGB color
 					// Convert to uint32_t RGBA color
@@ -144,11 +147,20 @@ void gfx::RenderMesh(
 	// Multiply Projection * View to use after finding world space
 	math::Mat4f VP = mul(projection, view);
 
+	// Precompute a normal matrix
+	// inverse transpose keeps normals perpendicular even during non-uniform scaling
+	math::Mat4f normalMatrix = transpose(inverse(model));
+
 	for (const Triangle& t : mesh.triangles) {
 		// Look up the triangle's three model-space vertices using its index triple
-		const math::Vec3f& p0 = mesh.vertices[t.i0];
-		const math::Vec3f& p1 = mesh.vertices[t.i1];
-		const math::Vec3f& p2 = mesh.vertices[t.i2];
+		const Vertex& v0 = mesh.vertices[t.i0];
+		const Vertex& v1 = mesh.vertices[t.i1];
+		const Vertex& v2 = mesh.vertices[t.i2];
+
+		// Get their positions
+		const math::Vec3f& p0 = v0.position;
+		const math::Vec3f& p1 = v1.position;
+		const math::Vec3f& p2 = v2.position;
 
 		// Promote each 3D point to 4D homogeneous coordinates (w = 1.0f so translation applies)
 		// and transform directly from Model Space into World Space
@@ -161,13 +173,12 @@ void gfx::RenderMesh(
 		math::Vec3f w1 = math::ToVec3f(world1);
 		math::Vec3f w2 = math::ToVec3f(world2);
 
-		// Compute the outward facing normal from 2 edges
-		// e1 = (w1 - w0), e2 = (w2 - w0)
-		math::Vec3f e1 = w1 - w0;
-		math::Vec3f e2 = w2 - w0;
-
-		// Use the cross product and normalize the vector
-		math::Vec3f normal = normalize(cross(e1, e2));
+		// Normals are already given by OBJ file
+		// But they must be transformed from Model Space to World Space without shifting
+		// Use w = 0.0f for normals. Normals are directions not positions
+		math::Vec3f n0 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v0.normal.x, v0.normal.y, v0.normal.z, 0.0f})));
+		math::Vec3f n1 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v1.normal.x, v1.normal.y, v1.normal.z, 0.0f})));
+		math::Vec3f n2 = math::Normalize(math::ToVec3f(mul(normalMatrix, math::Vec4f{v2.normal.x, v2.normal.y, v2.normal.z, 0.0f})));
 
 		// Multiply World Space coordinates * VP to get Clip Space
 		math::Vec4f c0 = mul(VP, world0);
@@ -193,6 +204,6 @@ void gfx::RenderMesh(
 		math::Vec3f screen_2 = math::NDCToScreen(ndc_2, fb.Width(), fb.Height());
 
 		// Rasterize the projected triangle with back-face culling and depth testing
-		gfx::DrawTriangle3D(fb, db, screen_0, screen_1, screen_2, w0, w1, w2, normal, material, light, cameraPos);
+		gfx::DrawTriangle3D(fb, db, screen_0, screen_1, screen_2, w0, w1, w2, n0, n1, n2, material, light, cameraPos);
 	}
 }

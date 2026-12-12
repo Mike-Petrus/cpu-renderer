@@ -230,12 +230,15 @@ Tag: `v3.0-physics-sandbox`
     ├── camera.h / camera.cpp
     ├── light.h
     ├── material.h
-    └── mesh.h / mesh.cpp
+    ├── mesh.h / mesh.cpp
+    └── obj_loader.h / obj_loader.cpp
 
 /src
     └── main.cpp
 
-/assets  (Planned - Milestone 2)
+/assets
+    └── test_mine.obj
+
 /physics (Planned - Milestone 3)
 ```
 

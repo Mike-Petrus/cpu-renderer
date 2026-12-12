@@ -5,7 +5,10 @@
 *.slo
 *.lo
 *.o
+
+# Ignore all .obj files except the bundled test mesh
 *.obj
+!assets/test_mine.obj
 
 # Precompiled Headers
 *.gch

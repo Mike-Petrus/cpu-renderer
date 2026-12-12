@@ -4,6 +4,7 @@
 #include "renderer/rasterizer.h"
 #include "scene/camera.h"
 #include "scene/mesh.h"
+#include "scene/obj_loader.h"
 #include <SDL3/SDL.h>
 #include <cmath>
 #include <iostream>
@@ -26,7 +27,7 @@ constexpr float PAN_SENSITIVITY = 0.005f;	// World units per pixel dragged
 constexpr float ZOOM_SENSITIVITY = 0.5f;	// World units per scroll tick
 constexpr float KEY_PAN_SPEED = 3.0f;		// World units/sec for WASD
 
-void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, float time);
+void RenderPhase9Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, const Mesh& testMesh, float time);
 
 int main() {
 
@@ -70,6 +71,21 @@ int main() {
 	Framebuffer framebuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
 	Depthbuffer depthbuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
 	Mesh cube = CreateCube();
+
+	// Test .obj exported from Maya
+	std::optional<Mesh> loadedMesh = LoadMesh("assets/test_mine.obj");
+
+	if (!loadedMesh) {
+		std::cerr << "Failed to load assets/test_mine.obj\n";
+		SDL_DestroyTexture(texture);
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroyWindow(window);
+		SDL_Quit();
+
+		return -1;
+	}
+
+	const Mesh& testMesh = *loadedMesh;
 
 	math::Vec3f camPos = {0.0f, 1.8f, 5.5f};
 
@@ -159,7 +175,7 @@ int main() {
 
 		// Step 2: Rasterize the 3D scene into the CPU color and depth buffers
 		float time = static_cast<float>(frameStart) * 0.001f;
-		RenderPhase8Scene(framebuffer, depthbuffer, camera, cube, time);
+		RenderPhase9Scene(framebuffer, depthbuffer, camera, cube, testMesh, time);
 
 		// Step 3: Upload the finished CPU framebuffer to the streaming SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * BYTES_PER_PIXEL);
@@ -188,31 +204,31 @@ int main() {
 }
 
 // --------------------------------------------------
-// Phase 8 Scene: Multi-Material Showcase & Interactive Camera (Milestone 1)
+// Phase 9 Scene: Load .obj exported from Maya into Scene
 //
-// Renders four independently animated instances of the canonical unit cube
-// mesh with distinct Blinn-Phong Material presets (glossy red, matte teal,
-// polished yellow, and satin blue), lit by a single World-Space PointLight
-// and inspected via an interactive spherical orbit camera:
+// Replaces center canonical unit cube with mesh loaded by obj_loader
+// and renders mesh with remaining cubes from Phase 8 (glossy red, matte teal,
+// polished yellow, and satin blue). Uses 3 corner normals interpolated per-pixel
+// for smoother Phong-shading:
 // - Mouse 2 drag: Orbit around target
 // - Mouse 1 drag / WASD: Pan parallel to screen plane
 // - Scroll wheel: Zoom in/out
 // - R: Reset camera to default view
 // --------------------------------------------------
-void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, float time) {
+void RenderPhase9Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, const Mesh& testMesh, float time) {
 	using namespace math;
 
 	Mat4f view = camera.GetViewMatrix();
 	Mat4f proj = camera.GetPerspectiveMatrix();
 	const Vec3f& camPos = camera.GetPosition();
 
-	// Elevated point light centered slightly right of origin for balanced 1/r^2 falloff across all 4 cubes
+	// Elevated point light centered slightly right of origin for balanced 1/r^2 falloff across all 4 meshes
 	PointLight light = {
 		Vec3f{0.5f, 4.0f, 3.5f},
 		Vec3f{25.0f, 25.0f, 25.0f},
 		Vec3f{0.15f, 0.15f, 0.15f}};
 
-	// Cube 1 (Center): Glossy red plastic spinning steadily at the world origin (default position doesn't need to be set)
+	// Test Mesh (Center): Glossy red plastic spinning steadily at the world origin (default position doesn't need to be set)
 	// Column-major transforms compose right-to-left: Scale -> RotateX -> RotateY
 	Mat4f redModel = mul(RotateY(time * 0.9f), RotateX(time * 0.55f), Scale({1.2f, 1.2f, 1.2f}));
 	Material redMaterial = {
@@ -221,7 +237,7 @@ void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, c
 		Vec3f{1.0f, 1.0f, 1.0f},
 		64.0f};
 
-	// Cube 2 (Orbiting): Matte teal cube orbiting and intersecting the center cube
+	// Cube 2 (Orbiting): Matte teal cube orbiting and intersecting the center loaded mesh
 	// to continuously demonstrate per-pixel Z-buffer occlusion
 	Vec3f tealPos = {
 		std::cos(time * 1.2f) * 1.15f,
@@ -256,8 +272,9 @@ void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, c
 		Vec3f{0.6f, 0.75f, 1.0f},
 		16.0f};
 
-	// Reuse the single canonical cube mesh across all four draw calls
-	gfx::RenderMesh(fb, db, cube, redModel, view, proj, camPos, redMaterial, light);
+	// Render the loaded testMesh
+	// Reuse the single canonical cube mesh across other three draw calls
+	gfx::RenderMesh(fb, db, testMesh, redModel, view, proj, camPos, redMaterial, light);
 	gfx::RenderMesh(fb, db, cube, tealModel, view, proj, camPos, tealMaterial, light);
 	gfx::RenderMesh(fb, db, cube, yellowModel, view, proj, camPos, yellowMaterial, light);
 	gfx::RenderMesh(fb, db, cube, blueModel, view, proj, camPos, blueMaterial, light);

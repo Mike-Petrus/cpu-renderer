@@ -8,6 +8,10 @@ namespace math {
 	using Vec = linalg::vec<T, N>;
 
 	template <class T>
+	using Vec2 = Vec<2, T>;
+	using Vec2f = Vec2<float>;
+
+	template <class T>
 	using Vec3 = Vec<3, T>;
 	using Vec3f = Vec3<float>;
 
