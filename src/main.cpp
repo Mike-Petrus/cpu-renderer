@@ -4,6 +4,7 @@
 #include "renderer/rasterizer.h"
 #include "scene/camera.h"
 #include "scene/mesh.h"
+#include "scene/obj_loader.h"
 #include <SDL3/SDL.h>
 #include <cmath>
 #include <iostream>
@@ -26,7 +27,7 @@ constexpr float PAN_SENSITIVITY = 0.005f;	// World units per pixel dragged
 constexpr float ZOOM_SENSITIVITY = 0.5f;	// World units per scroll tick
 constexpr float KEY_PAN_SPEED = 3.0f;		// World units/sec for WASD
 
-void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, float time);
+void RenderPhase9Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, const Mesh& testMesh, float time);
 
 int main() {
 
@@ -70,6 +71,20 @@ int main() {
 	Framebuffer framebuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
 	Depthbuffer depthbuffer(SCREEN_WIDTH, SCREEN_HEIGHT);
 	Mesh cube = CreateCube();
+
+	// Test .obj exported from Maya
+	std::optional<Mesh> loadedMesh = LoadMesh("assets/test_mine.obj");
+
+	if (!loadedMesh) {
+		std::cerr << "Failed to load mesh!\n";
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroyWindow(window);
+		SDL_Quit();
+
+		return -1;
+	}
+
+	Mesh testMesh = *loadedMesh;
 
 	math::Vec3f camPos = {0.0f, 1.8f, 5.5f};
 
@@ -159,7 +174,7 @@ int main() {
 
 		// Step 2: Rasterize the 3D scene into the CPU color and depth buffers
 		float time = static_cast<float>(frameStart) * 0.001f;
-		RenderPhase8Scene(framebuffer, depthbuffer, camera, cube, time);
+		RenderPhase9Scene(framebuffer, depthbuffer, camera, cube, testMesh, time);
 
 		// Step 3: Upload the finished CPU framebuffer to the streaming SDL texture
 		SDL_UpdateTexture(texture, nullptr, framebuffer.Data(), SCREEN_WIDTH * BYTES_PER_PIXEL);
@@ -199,7 +214,7 @@ int main() {
 // - Scroll wheel: Zoom in/out
 // - R: Reset camera to default view
 // --------------------------------------------------
-void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, float time) {
+void RenderPhase9Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, const Mesh& cube, const Mesh& testMesh, float time) {
 	using namespace math;
 
 	Mat4f view = camera.GetViewMatrix();
@@ -257,7 +272,7 @@ void RenderPhase8Scene(Framebuffer& fb, Depthbuffer& db, const Camera& camera, c
 		16.0f};
 
 	// Reuse the single canonical cube mesh across all four draw calls
-	gfx::RenderMesh(fb, db, cube, redModel, view, proj, camPos, redMaterial, light);
+	gfx::RenderMesh(fb, db, testMesh, redModel, view, proj, camPos, redMaterial, light);
 	gfx::RenderMesh(fb, db, cube, tealModel, view, proj, camPos, tealMaterial, light);
 	gfx::RenderMesh(fb, db, cube, yellowModel, view, proj, camPos, yellowMaterial, light);
 	gfx::RenderMesh(fb, db, cube, blueModel, view, proj, camPos, blueMaterial, light);
